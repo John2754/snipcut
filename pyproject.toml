@@ -31,10 +31,10 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/srawong1960-cloud/snipcut"
-Repository = "https://github.com/srawong1960-cloud/snipcut"
-Issues = "https://github.com/srawong1960-cloud/snipcut/issues"
-Changelog = "https://github.com/srawong1960-cloud/snipcut/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/John2754/snipcut"
+Repository = "https://github.com/John2754/snipcut"
+Issues = "https://github.com/John2754/snipcut/issues"
+Changelog = "https://github.com/John2754/snipcut/blob/main/CHANGELOG.md"
 
 [project.scripts]
 snipcut = "snipcut.cli:main"
