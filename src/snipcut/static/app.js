@@ -454,87 +454,26 @@
   }
 
   // =========================================================================
-  // 1. Comic Click Burst + Sparks + Confetti + Spring Rebound Physics
+  // 1. Pro Studio Tactile Feedback (Zero DOM Churn, Zero Forced Reflow)
   // =========================================================================
   const reducedMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   function prefersReducedMotion() {
     return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
   }
 
-  function spawnComicBurst(x, y) {
-    if ((!x && !y) || prefersReducedMotion()) return;
-    const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("viewBox", "0 0 48 48");
-    svg.classList.add("comic-burst");
-    svg.style.left = `${x}px`;
-    svg.style.top = `${y}px`;
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    const strokeColor = isDark ? "#E0B453" : "#1F2328";
-    [0, 45, 90, 135, 180, 225, 270, 315].forEach((deg, idx) => {
-      const rad = (deg * Math.PI) / 180;
-      const rIn = idx % 2 === 0 ? 11 : 13;
-      const rOut = idx % 2 === 0 ? 21 : 18;
-      const line = document.createElementNS(svgNS, "line");
-      line.setAttribute("x1", (24 + Math.cos(rad) * rIn).toFixed(1));
-      line.setAttribute("y1", (24 + Math.sin(rad) * rIn).toFixed(1));
-      line.setAttribute("x2", (24 + Math.cos(rad) * rOut).toFixed(1));
-      line.setAttribute("y2", (24 + Math.sin(rad) * rOut).toFixed(1));
-      line.setAttribute("stroke", strokeColor);
-      line.setAttribute("stroke-width", idx % 2 === 0 ? "2.8" : "2.1");
-      line.setAttribute("stroke-linecap", "round");
-      svg.appendChild(line);
-    });
-    document.body.appendChild(svg);
-    setTimeout(() => svg.remove(), 300);
-
-    const sparkColors = isDark
-      ? ["#E0B453", "#5EB69A", "#61A3CC"]
-      : ["#DFB045", "#58B395", "#5B9EC9"];
-    for (let i = 0; i < 3; i++) {
-      const ang = (Math.random() * Math.PI * 2);
-      const dist = 16 + Math.random() * 14;
-      const spark = document.createElement("span");
-      spark.className = "comic-spark";
-      spark.style.left = `${x - 4}px`;
-      spark.style.top = `${y - 4}px`;
-      spark.style.background = sparkColors[i % sparkColors.length];
-      spark.style.setProperty("--dx", `${(Math.cos(ang) * dist).toFixed(1)}px`);
-      spark.style.setProperty("--dy", `${(Math.sin(ang) * dist).toFixed(1)}px`);
-      document.body.appendChild(spark);
-      setTimeout(() => spark.remove(), 360);
-    }
+  function spawnComicBurst(_x, _y) {
+    // Intentionally disabled in Pro NLE mode to keep interaction crisp and zero-reflow.
   }
 
   function spawnRenderConfetti(anchorEl) {
     if (!anchorEl || prefersReducedMotion()) return;
-    const rect = anchorEl.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    const colors = isDark
-      ? ["#D6A63E", "#4CA68A", "#4E93BE", "#D16B76"]
-      : ["#DFB045", "#58B395", "#5B9EC9", "#DC7680"];
-    for (let i = 0; i < 16; i++) {
-      const p = document.createElement("span");
-      p.className = "confetti-pixel";
-      const ang = -Math.PI + (i / 15) * Math.PI + (Math.random() - 0.5) * 0.25;
-      const dist = 48 + Math.random() * 68;
-      p.style.left = `${cx + (Math.random() - 0.5) * 80}px`;
-      p.style.top = `${cy}px`;
-      p.style.background = colors[i % colors.length];
-      p.style.setProperty("--cx", `${(Math.cos(ang) * dist).toFixed(1)}px`);
-      p.style.setProperty("--cy", `${(Math.sin(ang) * dist - 20).toFixed(1)}px`);
-      p.style.setProperty("--cr", `${Math.round((Math.random() - 0.5) * 280)}deg`);
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 720);
-    }
+    anchorEl.classList.remove("is-ready-pulse");
+    requestAnimationFrame(() => anchorEl.classList.add("is-ready-pulse"));
   }
 
   const INTERACTIVE_SFX_SEL = ".toon-btn, .preset-btn, .seg-option, .toon-switch, [data-toggle-row], .wave-seg, .seg-chip";
   let activePressedProfile = null;
   let pressedBtnEl = null;
-  let pressedBtnTimer = null;
 
   document.addEventListener("pointerdown", (e) => {
     if (e.button !== undefined && e.button !== 0) return;
@@ -551,8 +490,6 @@
       if (pressedBtnEl && pressedBtnEl !== toon) {
         pressedBtnEl.classList.remove("is-pressed");
       }
-      clearTimeout(pressedBtnTimer);
-      toon.classList.remove("is-rebounding");
       toon.classList.add("is-pressed");
       pressedBtnEl = toon;
     }
@@ -565,15 +502,8 @@
       playKeySwitch(prof, true);
     }
     if (pressedBtnEl) {
-      const btn = pressedBtnEl;
+      pressedBtnEl.classList.remove("is-pressed");
       pressedBtnEl = null;
-      clearTimeout(pressedBtnTimer);
-      pressedBtnTimer = setTimeout(() => {
-        btn.classList.remove("is-pressed");
-        btn.classList.remove("is-rebounding");
-        void btn.offsetWidth;
-        btn.classList.add("is-rebounding");
-      }, 45);
     }
   }
 
@@ -595,20 +525,7 @@
         playKeySwitch(prof, false);
         setTimeout(() => playKeySwitch(prof, true), 55);
       }
-      if (btn.classList.contains("toon-btn")) {
-        btn.classList.remove("is-rebounding");
-        void btn.offsetWidth;
-        btn.classList.add("is-rebounding");
-      }
     }
-    let bx = e.clientX;
-    let by = e.clientY;
-    if (!bx && !by) {
-      const rect = btn.getBoundingClientRect();
-      bx = rect.left + rect.width / 2;
-      by = rect.top + rect.height / 2;
-    }
-    spawnComicBurst(bx, by);
   });
 
   if (el.btnSfxToggle) {
@@ -650,10 +567,9 @@
     }
     if (saved === "dark" || saved === "light") {
       applyTheme(saved);
-    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      applyTheme("dark");
     } else {
-      applyTheme("light");
+      // Default to Pro Dark NLE Studio (#161920 / #212631); 1-click Light Mode toggle always available
+      applyTheme("dark");
     }
   })();
 
@@ -723,6 +639,7 @@
   el.btnThemeToggle.addEventListener("click", () => {
     const nextMode = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     applyTheme(nextMode);
+    if (paintBackdropRef) paintBackdropRef();
     try {
       localStorage.setItem("snipcut_ui_theme", nextMode);
     } catch (_err) {
@@ -731,118 +648,52 @@
   });
 
   // =========================================================================
-  // 3. Animated Moving Pixel Background Canvas
+  // 3. Zero-CPU Precision Studio Drafting Backdrop (drawn once on resize/theme)
   // =========================================================================
+  let paintBackdropRef = null;
   (function initPixelBackground() {
     const canvas = document.getElementById("pixel-bg-canvas");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const SPRITES = [
-      [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]],
-      [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2]],
-      [[0, 1], [0, 2], [2, 0], [2, 1], [2, 2], [2, 3], [4, 1], [4, 2]],
-      [[0, 0], [1, 0], [0, 1]],
-      [[0, 0], [1, 0], [0, 1], [1, 1]],
-      [[0, 0]],
-    ];
-    const LIGHT_PALETTE = ["#BFB29B", "#CFA23E", "#57AC90", "#5897BF", "#CE747E"];
-    const DARK_PALETTE = ["#2F384A", "#D6A63E", "#4CA68A", "#4E93BE", "#D16B76"];
-
-    let vw = window.innerWidth;
-    let vh = window.innerHeight;
-    let dpr = 1;
-    let particles = [];
-
-    function createParticles() {
-      const count = Math.max(24, Math.min(48, Math.floor((vw * vh) / 26000)));
-      particles = [];
-      for (let i = 0; i < count; i++) {
-        const spriteIdx = i % SPRITES.length;
-        const px = spriteIdx === 1 ? 6 : spriteIdx === 5 ? 5 : 6;
-        const dir = i % 2 === 0 ? 1 : -1;
-        particles.push({
-          x: Math.random() * vw,
-          y: Math.random() * vh,
-          vx: dir * (10 + Math.random() * 18),
-          vy: (Math.random() - 0.5) * 10,
-          swayAmp: 8 + Math.random() * 16,
-          swayFreq: 0.4 + Math.random() * 0.8,
-          phase: Math.random() * Math.PI * 2,
-          sprite: SPRITES[spriteIdx],
-          px,
-          colorIdx: i % 5,
-          baseAlpha: spriteIdx === 1 ? 0.22 : 0.24 + (i % 4) * 0.05,
-        });
-      }
-    }
-
-    function resizeCanvas() {
-      vw = window.innerWidth;
-      vh = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function paintBackdrop() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(vw * dpr);
       canvas.height = Math.floor(vh * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      if (!particles.length) createParticles();
-    }
-
-    resizeCanvas();
-    window.addEventListener("resize", () => {
-      resizeCanvas();
-      createParticles();
-    });
-
-    const reducedMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-    let lastTime = performance.now();
-
-    function drawFrame(now) {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
-      const t = now * 0.001;
-      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
-      const shadowFill = isDark ? "rgba(8, 10, 14, 0.45)" : "rgba(31, 35, 40, 0.14)";
-      const reduceMotion = reducedMotionQuery && reducedMotionQuery.matches;
-
       ctx.clearRect(0, 0, vw, vh);
-      const margin = 48;
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        if (!reduceMotion) {
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          if (p.x > vw + margin) p.x = -margin;
-          if (p.x < -margin) p.x = vw + margin;
-          if (p.y > vh + margin) p.y = -margin;
-          if (p.y < -margin) p.y = vh + margin;
-        }
-        const swayY = reduceMotion ? 0 : Math.sin(t * p.swayFreq + p.phase) * p.swayAmp;
-        const pulse = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(t * 1.3 + p.phase);
-        const baseX = Math.round(p.x / 2) * 2;
-        const baseY = Math.round((p.y + swayY) / 2) * 2;
-        const size = p.px;
 
-        ctx.globalAlpha = p.baseAlpha * pulse;
-        ctx.fillStyle = shadowFill;
-        for (let b = 0; b < p.sprite.length; b++) {
-          const cell = p.sprite[b];
-          ctx.fillRect(baseX + cell[0] * size + 2, baseY + cell[1] * size + 2, size - 1, size - 1);
-        }
-        ctx.fillStyle = palette[p.colorIdx];
-        for (let b = 0; b < p.sprite.length; b++) {
-          const cell = p.sprite[b];
-          ctx.fillRect(baseX + cell[0] * size, baseY + cell[1] * size, size - 1, size - 1);
-        }
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const grad = ctx.createRadialGradient(vw * 0.5, 0, 20, vw * 0.5, vh * 0.4, Math.max(vw, vh) * 0.85);
+      if (isDark) {
+        grad.addColorStop(0, "rgba(100, 181, 246, 0.05)");
+        grad.addColorStop(1, "rgba(8, 10, 16, 0)");
+      } else {
+        grad.addColorStop(0, "rgba(255, 252, 245, 0.35)");
+        grad.addColorStop(1, "rgba(180, 168, 146, 0)");
       }
-      ctx.globalAlpha = 1;
-      if (!reduceMotion) {
-        requestAnimationFrame(drawFrame);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, vw, vh);
+
+      ctx.fillStyle = isDark ? "rgba(148, 173, 212, 0.08)" : "rgba(31, 35, 40, 0.08)";
+      const step = 48;
+      for (let y = 24; y < vh; y += step) {
+        for (let x = 24; x < vw; x += step) {
+          ctx.fillRect(x, y, 1.5, 1.5);
+        }
       }
     }
-    requestAnimationFrame(drawFrame);
+
+    paintBackdropRef = paintBackdrop;
+    paintBackdrop();
+    let resizeRaf = 0;
+    window.addEventListener("resize", () => {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(paintBackdrop);
+    });
   })();
 
   // =========================================================================
@@ -1881,14 +1732,16 @@
     const px = scrubInfo && scrubInfo.snapped && scrubInfo.snapPx !== null
       ? scrubInfo.snapPx
       : segmentTimeToPx(now);
-    el.playhead.style.left = `${px.toFixed(1)}px`;
+    el.playhead.style.left = "0px";
+    el.playhead.style.transform = `translate3d(${px.toFixed(1)}px, 0, 0)`;
 
     const isSnapped = Boolean(scrubInfo && scrubInfo.snapped);
     el.playhead.classList.toggle("is-snapped", state.isScrubbing && isSnapped);
     if (el.snapGuide) {
       el.snapGuide.classList.toggle("is-active", state.isScrubbing && isSnapped);
       if (isSnapped) {
-        el.snapGuide.style.left = `${px.toFixed(1)}px`;
+        el.snapGuide.style.left = "0px";
+        el.snapGuide.style.transform = `translate3d(${px.toFixed(1)}px, 0, 0)`;
       }
     }
 
@@ -2671,12 +2524,26 @@
     applySegmentsList(next, null, true);
   }
 
+  function toggleShortcutsDialog() {
+    const dlg = document.getElementById("shortcutsDialog");
+    if (!dlg || typeof dlg.showModal !== "function") return;
+    if (dlg.open) dlg.close();
+    else dlg.showModal();
+  }
+
   function handleKeyboardShortcut(e) {
-    if (el.studioShell.classList.contains("hidden")) return;
     const tag = (e.target && e.target.tagName) || "";
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
       return;
     }
+
+    if (e.key === "?") {
+      e.preventDefault();
+      toggleShortcutsDialog();
+      return;
+    }
+
+    if (el.studioShell.classList.contains("hidden")) return;
 
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
       e.preventDefault();
@@ -2694,19 +2561,35 @@
     const p = activePlayer();
     if (!p) return;
 
-    if (e.code === "Space") {
+    if (e.code === "Space" || e.key === "k" || e.key === "K") {
       e.preventDefault();
       if (p.paused) p.play();
       else p.pause();
-    } else if (e.code === "ArrowLeft") {
+    } else if (e.code === "ArrowLeft" || e.key === "j" || e.key === "J") {
       e.preventDefault();
       p.currentTime = Math.max(0, (p.currentTime || 0) - 2);
       updatePlayheadUI();
-    } else if (e.code === "ArrowRight") {
+    } else if (e.code === "ArrowRight" || e.key === "l" || e.key === "L") {
       e.preventDefault();
-      const maxDur = state.analysis ? state.analysis.duration : p.duration || 0;
-      p.currentTime = Math.min(maxDur, (p.currentTime || 0) + 2);
+      if (e.key === "l" || e.key === "L") {
+        if (p.paused) p.play();
+        else p.currentTime = Math.min(state.analysis ? state.analysis.duration : p.duration || 0, (p.currentTime || 0) + 2);
+      } else {
+        const maxDur = state.analysis ? state.analysis.duration : p.duration || 0;
+        p.currentTime = Math.min(maxDur, (p.currentTime || 0) + 2);
+      }
       updatePlayheadUI();
+    } else if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      setTimelineZoom(state.timelineZoom + 0.5);
+    } else if (e.key === "-") {
+      e.preventDefault();
+      setTimelineZoom(state.timelineZoom - 0.5);
+    } else if (e.key === "e" || e.key === "E") {
+      if (!el.btnExport.disabled) {
+        e.preventDefault();
+        startExport();
+      }
     } else if (e.key === "c" || e.key === "C") {
       e.preventDefault();
       splitSegmentAtPlayhead();
@@ -3024,6 +2907,17 @@
       }
     });
     el.autoSubBtn.addEventListener("click", runAutoSubtitle);
+
+    const scBtn = document.getElementById("btn-shortcuts");
+    const scClose = document.getElementById("btn-close-shortcuts");
+    const scDlg = document.getElementById("shortcutsDialog");
+    if (scBtn) scBtn.addEventListener("click", toggleShortcutsDialog);
+    if (scClose && scDlg) scClose.addEventListener("click", () => scDlg.close());
+    if (scDlg) {
+      scDlg.addEventListener("click", (e) => {
+        if (e.target === scDlg) scDlg.close();
+      });
+    }
 
     bindPlayerEvents(el.videoPreview);
     bindPlayerEvents(el.audioPreview);

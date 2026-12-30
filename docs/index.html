@@ -1,500 +1,1550 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>snipcut - Local-First Smart Video Cutter &amp; Caption Studio</title>
-  <meta name="description" content="100% local-first, MIT-licensed Video &amp; Audio Smart Cutter, Styled Subtitle Studio, and NLE Timeline Exporter powered by FFmpeg and zero Python runtime dependencies.">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#080E1E" />
+  <title>snipcut: Local FFmpeg Silence Cutter, Captions &amp; NLE Exporter</title>
+  <meta name="description" content="Cut dead air, polish speech loudness, burn five FFmpeg caption styles, and export Premiere, Resolve, Kdenlive, and OTIO timelines locally on 127.0.0.1." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080E1E'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%2374C7F7' stroke-width='2'/%3E%3Cpath d='M10 10l12 12M22 10L10 22' stroke='%23F05A3B' stroke-width='2.6' stroke-linecap='square'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Mona+Sans:wdth,wght@100,400;100,500;100,600;125,300&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Mona+Sans:wdth,wght@100,400;100,500;100,600;125,300&display=swap" rel="stylesheet" />
+  </noscript>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+
   <style>
+    /* =========================================================================
+       snipcut Midnight Studio Design System (DESIGN.md)
+       Hallmark Midnight geometry + Interactive Three.js 3D + Emil/GSAP motion
+       All 12 color pairings verified WCAG AA/AAA via contrast-check.py
+       ========================================================================= */
     :root {
-      --bg: #DFD8C8;
-      --bg-dot: rgba(31, 35, 40, 0.08);
-      --surface: #ECE6D8;
-      --surface-warm: #E2DAC8;
-      --ink: #1F2328;
-      --text: #1F2328;
-      --ink-muted: #4A515B;
-      --yellow: #DFB045;
-      --mint: #58B395;
-      --sky: #5B9EC9;
-      --coral: #DC7680;
-      --on-accent: #18181B;
-      --border: 3px solid #1F2328;
-      --shadow-sm: 3px 3px 0 #1F2328;
-      --shadow-md: 5px 5px 0 #1F2328;
-      --shadow-lg: 7px 7px 0 #1F2328;
-      --radius-sm: 10px;
-      --radius-md: 16px;
-      --radius-lg: 22px;
-      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --paper: #080E1E;
+      --paper-2: #0F172D;
+      --paper-3: #17223E;
+      --rule: #233254;
+      --rule-2: #4F689C;
+      --ink: #EEF3FB;
+      --ink-2: #CADBF4;
+      --muted: #92A8C9;
+
+      --accent: #74C7F7;
+      --accent-hover: #96D6FA;
+      --accent-ink: #081124;
+
+      --keep: #43C6A4;
+      --keep-ink: #071512;
+      --razor: #F05A3B;
+      --cut-bg: #151B2E;
+      --cut-stripe: rgba(240, 90, 59, 0.2);
+
+      --error-bg: #2A1215;
+      --error-border: #C44A39;
+      --error-ink: #F3C2B8;
+      --ok-bg: #0D2520;
+      --ok-border: #2B8C71;
+      --ok-ink: #AEEAD8;
+
+      --shadow-deck: 0 28px 56px -26px rgba(3, 6, 16, 0.82);
+
+      --font-display: "Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius: 0px;
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 12px;
+      --sp-4: 16px;
+      --sp-6: 24px;
+      --sp-8: 32px;
+      --sp-12: 48px;
+      --sp-16: 64px;
+
+      --dur-fast: 150ms;
+      --dur-mid: 260ms;
+      --dur-long: 520ms;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     }
 
-    html[data-theme="dark"] {
-      --bg: #161920;
-      --bg-dot: rgba(230, 225, 214, 0.06);
-      --surface: #212631;
-      --surface-warm: #1B1F29;
-      --ink: #0B0D12;
-      --text: #F0EBE0;
-      --ink-muted: #A9B2C3;
-      --yellow: #E0B453;
-      --mint: #5EB69A;
-      --sky: #61A3CC;
-      --coral: #DC7680;
-      --on-accent: #161920;
-      --border: 3px solid #0B0D12;
-      --shadow-sm: 3px 3px 0 #0B0D12;
-      --shadow-md: 5px 5px 0 #0B0D12;
-      --shadow-lg: 7px 7px 0 #0B0D12;
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: var(--radius);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      background-color: var(--paper);
+    }
 
     body {
       margin: 0;
-      font-family: var(--font-sans);
-      color: var(--text);
-      background-color: var(--bg);
-      background-image: radial-gradient(var(--bg-dot) 1.5px, transparent 1.5px);
-      background-size: 20px 20px;
-      line-height: 1.55;
-      overflow-x: hidden;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.6;
+      color: var(--ink);
+      background-color: var(--paper);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
     }
 
-    a { color: inherit; }
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    [role="button"]:not([aria-disabled="true"]) {
+      cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled="true"] {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    p code,
+    td code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      padding: 1px 6px;
+      background: var(--paper-3);
+      border: 1px solid var(--rule);
+      color: var(--ink-2);
+    }
+
+    .skip-link {
+      position: fixed;
+      inset-block-start: -120px;
+      inset-inline-start: 16px;
+      z-index: 999;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus { inset-block-start: 16px; }
 
     .container {
-      width: min(1100px, calc(100% - 28px));
-      margin: 0 auto;
-      padding: 18px 0 56px;
+      width: min(1220px, calc(100% - 32px));
+      margin-inline: auto;
     }
 
-    /* Top Nav */
-    .topbar {
+    /* =========================================================================
+       1. Sticky Midnight Header + 2px Azure Scroll Progress Hairline
+       ========================================================================= */
+    .site-header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 60;
+      background: var(--paper);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .scroll-meter {
+      position: absolute;
+      inset-block-end: -1px;
+      inset-inline: 0;
+      height: 2px;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .header-inner {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      background: var(--surface);
-      border: var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-md);
-      margin-bottom: 22px;
+      gap: var(--sp-4);
+      min-block-size: 68px;
+      padding-block: var(--sp-2);
     }
 
-    .brand {
+    .header-inner > * {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .brand-link {
       display: inline-flex;
       align-items: center;
       gap: 10px;
+      min-block-size: 44px;
       text-decoration: none;
-      font-weight: 900;
-      font-size: 1.15rem;
+      color: var(--ink);
+      font-weight: 500;
+      font-size: 1.0625rem;
+      letter-spacing: -0.01em;
     }
 
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: var(--yellow);
-      color: var(--on-accent);
-      border: 2.5px solid var(--ink);
-      box-shadow: 2px 2px 0 var(--ink);
-      display: grid;
+    .brand-mark {
+      display: inline-grid;
       place-items: center;
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper-2);
+      color: var(--razor);
       flex-shrink: 0;
     }
 
-    .nav-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
     }
 
-    /* Buttons & Pills */
-    .btn {
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+
+    .menu-button {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 9px 15px;
-      border: 2.5px solid var(--ink);
-      border-radius: 12px;
-      background: var(--surface-warm);
-      color: var(--text);
-      box-shadow: var(--shadow-sm);
+      gap: 8px;
+      min-block-size: 44px;
+      min-inline-size: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper-2);
+      color: var(--ink);
       font-family: inherit;
-      font-size: 0.9rem;
-      font-weight: 900;
-      text-decoration: none;
-      cursor: pointer;
-      transition: transform 110ms ease, box-shadow 110ms ease;
+      font-size: 0.875rem;
+      font-weight: 500;
+      anchor-name: --menu-button;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  transform var(--dur-fast) var(--ease-out);
     }
 
-    .btn:hover { transform: translate(-1px, -1px); }
-    .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-    .btn--sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 10px; }
-    .btn--yellow { background: var(--yellow); color: var(--on-accent); }
-    .btn--mint { background: var(--mint); color: var(--on-accent); }
-    .btn--sky { background: var(--sky); color: var(--on-accent); }
+    .menu-button:hover { background: var(--paper-3); }
+    .menu-button:active { transform: translateY(1px); }
 
-    .pill {
-      display: inline-flex;
+    /* Native Popover Mobile Menu (0px square Midnight panel, origin-aware from Menu trigger) */
+    .site-menu {
+      list-style: none;
+      margin: 0;
+      padding: var(--sp-2);
+      background: var(--paper-2);
+      border: 1px solid var(--rule-2);
+      box-shadow: var(--shadow-deck);
+      position: fixed;
+      inset: auto;
+      inset-block-start: 4.5rem;
+      inset-block-start: anchor(--menu-button bottom);
+      inset-inline-end: 16px;
+      inline-size: min(82dvw, 17.5rem);
+      max-block-size: calc(100dvh - 5.5rem);
+      margin-block-start: 8px;
+      overflow: auto;
+      transform-origin: top right;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+      transition: opacity var(--dur-mid) var(--ease-out),
+                  transform var(--dur-mid) var(--ease-out),
+                  display var(--dur-mid),
+                  overlay var(--dur-mid);
+      transition-behavior: allow-discrete;
+    }
+
+    .site-menu:popover-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @starting-style {
+      .site-menu:popover-open {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.96);
+      }
+    }
+
+    .site-menu a {
+      display: flex;
       align-items: center;
-      padding: 4px 10px;
-      border: 2px solid var(--ink);
-      border-radius: 999px;
-      background: var(--surface-warm);
-      color: var(--text);
-      font-size: 0.76rem;
-      font-weight: 900;
-    }
-    .pill--mint { background: var(--mint); color: var(--on-accent); }
-
-    /* Cards & Sections */
-    .card {
-      background: var(--surface);
-      border: var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
-      padding: 24px;
-      margin-bottom: 22px;
+      min-block-size: 44px;
+      padding: 0 12px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  color var(--dur-fast) var(--ease-out);
     }
 
+    .site-menu a:hover { background: var(--paper-3); color: var(--accent); }
+
+    .site-header.is-measuring * { transition: none !important; }
+    .site-header.is-wide .menu-button { display: none; }
+
+    .site-header.is-wide .site-menu {
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      inline-size: auto;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      opacity: 1;
+      transform: none;
+      overflow: visible;
+    }
+
+    .site-header.is-wide .site-menu a {
+      font-size: 0.875rem;
+      color: var(--muted);
+      padding: 0 10px;
+    }
+
+    .site-header.is-wide .site-menu a:hover {
+      background: transparent;
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      text-decoration-color: var(--accent);
+    }
+
+    /* =========================================================================
+       2. Hero: Midnight Expanded Film Typography + Interactive 3D WebGL Deck
+       ========================================================================= */
     .hero {
-      text-align: center;
-      padding: 36px 24px;
+      padding-block: var(--sp-8) var(--sp-12);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--sp-8);
+      align-items: center;
+    }
+
+    @media (min-width: 980px) {
+      .hero {
+        padding-block: 64px 72px;
+      }
+      .hero-grid {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 44px;
+      }
+    }
+
+    .hero-copy {
+      min-width: 0;
+      animation: hero-settle var(--dur-long) var(--ease-out) both;
+    }
+
+    @keyframes hero-settle {
+      from { opacity: 0.65; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-meta-tag {
+      margin: 0 0 var(--sp-4);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted);
     }
 
     .hero h1 {
-      margin: 14px auto 12px;
-      font-size: clamp(1.9rem, 4.6vw, 3.15rem);
-      line-height: 1.1;
+      margin: 0 0 var(--sp-4);
+      font-size: clamp(2.25rem, 4.4vw, 3.6rem);
+      font-weight: 300;
+      font-stretch: 125%;
+      line-height: 1.04;
       letter-spacing: -0.02em;
-      max-width: 19ch;
+      overflow-wrap: break-word;
+      color: var(--ink);
     }
 
-    .hero-sub {
-      margin: 0 auto 22px;
-      max-width: 62ch;
-      color: var(--ink-muted);
-      font-size: 1.04rem;
-      font-weight: 600;
+    .hero-lead {
+      margin: 0 0 var(--sp-6);
+      font-size: 1.0625rem;
+      line-height: 1.58;
+      color: var(--muted);
+      max-inline-size: 43ch;
     }
 
-    .install-bar {
-      display: inline-flex;
+    .install-unit {
+      display: flex;
       flex-wrap: wrap;
+      align-items: stretch;
+      gap: var(--sp-2);
+      margin-block-end: var(--sp-3);
+      max-inline-size: 472px;
+    }
+
+    .install-code {
+      flex: 1 1 200px;
+      display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 8px 10px 8px 16px;
-      background: #14171F;
-      color: #F0EBE0;
-      border: 3px solid var(--ink);
-      border-radius: 14px;
-      box-shadow: var(--shadow-sm);
-      max-width: 100%;
-      margin-bottom: 18px;
-    }
-
-    .install-bar code {
-      font-family: var(--font-mono);
-      font-size: 0.98rem;
-      font-weight: 800;
-      color: #F0EBE0;
-    }
-
-    .hero-cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
       gap: 8px;
-      margin-bottom: 14px;
+      min-block-size: 46px;
+      padding: 0 14px;
+      background: var(--paper-2);
+      border: 1px solid var(--rule-2);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--ink);
+      overflow-x: auto;
     }
 
-    .section-head h2 {
-      margin: 0;
-      font-size: 1.4rem;
-      font-weight: 900;
+    .install-prompt {
+      color: var(--accent);
+      user-select: none;
     }
 
-    .muted {
-      color: var(--ink-muted);
-      font-size: 0.9rem;
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 46px;
+      padding: 0 22px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: inherit;
+      font-size: 0.9375rem;
       font-weight: 600;
+      text-decoration: none;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  transform var(--dur-fast) var(--ease-out);
     }
 
-    /* Interactive Simulator */
-    .sim-toolbar {
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .copy-check {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .copy-check path {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      animation: check-draw 220ms var(--ease-out) forwards;
+    }
+    @keyframes check-draw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  border-color var(--dur-fast) var(--ease-out),
+                  color var(--dur-fast) var(--ease-out),
+                  transform var(--dur-fast) var(--ease-out);
+    }
+
+    .btn-secondary:hover {
+      background: var(--paper-3);
+      border-color: var(--accent);
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .copy-feedback {
+      margin: 0 0 var(--sp-2);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--ok-ink);
+    }
+    .copy-feedback:empty { display: none; }
+
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      row-gap: 2px;
+      column-gap: var(--sp-6);
+      font-size: 0.875rem;
+    }
+
+    .hero-links a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+      color: var(--ink-2);
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: var(--rule-2);
+      transition: text-decoration-color var(--dur-fast) var(--ease-out),
+                  color var(--dur-fast) var(--ease-out);
+    }
+
+    .hero-links a:hover {
+      color: var(--ink);
+      text-decoration-color: var(--accent);
+    }
+
+    /* Interactive 3D Hardware Deck Stage */
+    .stage-3d {
+      min-width: 0;
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      box-shadow: var(--shadow-deck);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-3d-head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: var(--sp-2);
+      padding: 12px 16px;
+      border-block-end: 1px solid var(--rule);
+      font-size: 0.8125rem;
+      color: var(--muted);
     }
 
-    .mode-switch {
-      display: inline-flex;
+    .stage-3d-title {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .stage-3d-readout {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+    }
+
+    .stage-viewport {
+      position: relative;
+      inline-size: 100%;
+      block-size: 270px;
+      background: radial-gradient(ellipse at 56% 52%, #131F3D 0%, #0A1123 64%, #080E1E 100%);
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    @media (min-width: 640px) {
+      .stage-viewport { block-size: 356px; }
+    }
+
+    #hero3dCanvas {
+      position: relative;
+      z-index: 2;
+      display: block;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 320ms var(--ease-out);
+    }
+
+    #hero3dCanvas.is-ready { opacity: 1; }
+
+    /* Instant Crisp SVG Fallback (renders at 0ms before WebGL initializes or when WebGL off) */
+    .stage-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      padding: var(--sp-4);
+    }
+
+    .stage-fallback svg {
+      width: 100%;
+      height: 100%;
+      max-inline-size: 560px;
+    }
+
+    .stage-callout {
+      position: absolute;
+      z-index: 3;
+      padding: 6px 10px;
+      background: rgba(8, 14, 30, 0.88);
+      border: 1px solid var(--rule-2);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      pointer-events: none;
+    }
+
+    .stage-callout-top {
+      inset-block-start: 12px;
+      inset-inline-end: 12px;
+      border-inline-start: 2px solid var(--razor);
+    }
+
+    /* Dimensional Drawing Corner Crosshairs (enesozturk/dimensional-drawing craft) */
+    .stage-viewport::before,
+    .stage-viewport::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      z-index: 3;
+      border-color: var(--rule-2);
+      border-style: solid;
+    }
+    .stage-viewport::before {
+      inset-block-start: 10px;
+      inset-inline-start: 10px;
+      border-width: 1px 0 0 1px;
+    }
+    .stage-viewport::after {
+      inset-block-end: 10px;
+      inset-inline-end: 10px;
+      border-width: 0 1px 1px 0;
+    }
+
+    .stage-callout-bot {
+      inset-block-end: 12px;
+      inset-inline-start: 12px;
+      border-inline-start: 2px solid var(--keep);
+    }
+
+    @media (max-width: 520px) {
+      .stage-callout-bot { display: none; }
+    }
+
+    .stage-meter-track {
+      height: 2px;
+      background: var(--rule);
+      overflow: hidden;
+    }
+
+    .stage-meter-fill {
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0.62);
+      transition: transform 320ms var(--ease-in-out);
+    }
+
+    .stage-3d-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+      padding: 10px 14px;
+      border-block-start: 1px solid var(--rule);
+      background: var(--paper-2);
+    }
+
+    .stage-mode-group {
+      display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      padding: 4px;
-      background: var(--surface-warm);
-      border: 2.5px solid var(--ink);
-      border-radius: 12px;
     }
 
     .mode-btn {
-      padding: 6px 12px;
-      border: 2px solid transparent;
-      border-radius: 8px;
+      min-block-size: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  color var(--dur-fast) var(--ease-out),
+                  border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .mode-btn:hover { background: var(--paper-3); color: var(--ink); }
+    .mode-btn:active { transform: scale(0.97); }
+
+    .mode-btn[aria-pressed="true"] {
+      background: var(--paper-3);
+      color: var(--ink);
+      border-color: var(--accent);
+    }
+
+    .pause-btn {
+      min-block-size: 44px;
+      min-inline-size: 92px;
+      padding: 0 12px;
+      border: 1px solid var(--rule-2);
       background: transparent;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 900;
-      cursor: pointer;
-    }
-    .mode-btn.is-active {
-      background: var(--yellow);
-      color: var(--on-accent);
-      border-color: var(--ink);
-    }
-
-    .sim-stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      color: var(--ink-2);
       font-family: var(--font-mono);
-      font-size: 0.84rem;
-      font-weight: 800;
+      font-size: 0.75rem;
+      font-weight: 500;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  border-color var(--dur-fast) var(--ease-out);
     }
 
-    .sim-timeline {
-      display: flex;
-      gap: 8px;
-      padding: 12px;
-      background: #14171F;
-      border: var(--border);
-      border-radius: var(--radius-md);
-      margin-bottom: 14px;
-      overflow-x: auto;
+    .pause-btn:hover { background: var(--paper-3); border-color: var(--accent); }
+
+    /* =========================================================================
+       3. Monumental Hallmark Midnight Statement Band ("0 MB")
+       ========================================================================= */
+    .statement-band {
+      background: var(--paper-2);
+      border-block-end: 1px solid var(--rule);
+      padding-block: var(--sp-12);
     }
 
-    .sim-seg {
-      min-width: 82px;
-      border: 2.5px solid #0B0D12;
-      border-radius: 10px;
-      padding: 10px 8px;
-      font-family: inherit;
-      font-weight: 900;
-      font-size: 0.78rem;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      align-items: flex-start;
-      transition: transform 110ms ease, filter 110ms ease;
-    }
-    .sim-seg:hover { transform: translateY(-2px); filter: brightness(1.04); }
-    .sim-seg.keep { background: var(--mint); color: var(--on-accent); }
-    .sim-seg.cut {
-      background-color: var(--coral);
-      color: var(--on-accent);
-      background-image: repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.14) 0 6px, transparent 6px 12px);
+    @media (min-width: 960px) {
+      .statement-band { padding-block: 76px; }
     }
 
-    .sim-seg-badge {
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.85);
-      color: #18181B;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-    }
-
-    .caption-stage {
-      position: relative;
-      height: 112px;
-      background: linear-gradient(135deg, #212836, #14171F);
-      border: var(--border);
-      border-radius: var(--radius-md);
-      display: flex;
+    .statement-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--sp-6);
       align-items: center;
-      justify-content: center;
-      padding: 12px;
-      margin-bottom: 10px;
     }
 
-    .cap-preview {
-      max-width: 90%;
-      text-align: center;
-      line-height: 1.3;
-    }
-    .cap-preview.style-classic {
-      color: #FFFFFF;
-      font-size: 1.15rem;
-      font-weight: 800;
-      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
-    }
-    .cap-preview.style-pop {
-      color: #FFC538;
-      font-size: 1.32rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      text-shadow: -2px -2px 0 #18181B, 2px -2px 0 #18181B, -2px 2px 0 #18181B, 2px 2px 0 #18181B, 0 3px 0 #18181B;
-    }
-    .cap-preview.style-box {
-      color: #FFFFFF;
-      background: rgba(20, 23, 31, 0.9);
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      border-radius: 8px;
-      padding: 6px 14px;
-      font-size: 1.08rem;
-      font-weight: 800;
-    }
-    .cap-preview.style-karaoke {
-      color: #FFD700;
-      font-size: 1.38rem;
-      font-weight: 900;
-      letter-spacing: 0.02em;
-      text-shadow: -2px -2px 0 #121216, 2px -2px 0 #121216, -2px 2px 0 #121216, 2px 2px 0 #121216;
-    }
-    .cap-preview.style-lower_third {
-      align-self: flex-end;
-      margin-right: auto;
-      text-align: left;
-      color: #F8FAFC;
-      background: rgba(18, 23, 34, 0.9);
-      border-left: 4px solid #DFB045;
-      border-radius: 4px 8px 8px 4px;
-      padding: 7px 14px;
-      font-size: 1rem;
-      font-weight: 800;
+    @media (min-width: 900px) {
+      .statement-grid {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 56px;
+      }
     }
 
-    .style-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
+    .mega-fig {
+      margin: 0;
+      font-size: clamp(4.1rem, 9.2vw, 7.8rem);
+      font-weight: 300;
+      font-stretch: 125%;
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
     }
 
-    /* Screenshot */
-    .screenshot-frame {
-      border: var(--border);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      background: #14171F;
-      box-shadow: var(--shadow-sm);
-    }
-    .screenshot-frame img {
-      display: block;
-      width: 100%;
-      height: auto;
+    .statement-copy h2 {
+      margin: 0 0 var(--sp-3);
+      font-size: clamp(1.55rem, 2.6vw, 2.2rem);
+      font-weight: 300;
+      font-stretch: 125%;
+      line-height: 1.12;
+      color: var(--ink);
     }
 
-    /* Comparison Table */
-    .table-wrap {
-      overflow-x: auto;
-      border: 2.5px solid var(--ink);
-      border-radius: var(--radius-md);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 560px;
-      font-size: 0.92rem;
-    }
-    th, td {
-      padding: 11px 14px;
-      text-align: left;
-      border-bottom: 2px solid var(--ink);
-    }
-    tr:last-child td { border-bottom: none; }
-    thead th {
-      background: var(--yellow);
-      color: var(--on-accent);
-      font-weight: 900;
-    }
-    tbody td:nth-child(2) {
-      font-weight: 800;
-      background: rgba(88, 179, 149, 0.14);
+    .statement-copy p {
+      margin: 0 0 var(--sp-6);
+      color: var(--muted);
+      max-inline-size: 52ch;
     }
 
-    /* Ecosystem Strip */
-    .eco-grid {
+    .fact-rail {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
+      border-block-start: 1px solid var(--rule);
     }
-    .eco-item {
-      padding: 12px;
-      background: var(--surface-warm);
-      border: 2.5px solid var(--ink);
-      border-radius: var(--radius-sm);
-      box-shadow: 2px 2px 0 var(--ink);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .eco-item strong { font-size: 0.92rem; font-weight: 900; }
-    .eco-item span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--ink-muted); font-weight: 700; }
 
-    /* Issue Cards */
-    .issues-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 12px;
+    .fact-cell {
+      padding: var(--sp-4) var(--sp-4) 0 0;
     }
-    .issue-card {
+
+    .fact-cell strong {
+      display: block;
+      font-size: 1.125rem;
+      font-weight: 500;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fact-cell span {
+      display: block;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      margin-block-start: 2px;
+    }
+
+    /* =========================================================================
+       4. Sections & Interactive Cut Desk (Stepped Midnight Panels)
+       ========================================================================= */
+    .section {
+      padding-block: var(--sp-12);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    @media (min-width: 960px) {
+      .section { padding-block: 88px; }
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      margin-block-end: var(--sp-6);
+    }
+
+    .section-header h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.55rem, 2.6vw, 2.2rem);
+      font-weight: 300;
+      font-stretch: 125%;
+      line-height: 1.12;
+      letter-spacing: -0.018em;
+      color: var(--ink);
+    }
+
+    .section-header p {
+      margin: 0;
+      color: var(--muted);
+      max-inline-size: 58ch;
+    }
+
+    .cut-desk {
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      box-shadow: var(--shadow-deck);
+      padding: var(--sp-4);
+    }
+
+    @media (min-width: 768px) {
+      .cut-desk { padding: var(--sp-6); }
+    }
+
+    .desk-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      padding-block-end: var(--sp-4);
+      margin-block-end: var(--sp-4);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--rule-2);
+      background: var(--paper);
+    }
+
+    .seg-btn {
+      min-block-size: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-inline-end: 1px solid var(--rule);
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  color var(--dur-fast) var(--ease-out);
+    }
+
+    .seg-btn:last-child { border-inline-end: 0; }
+    .seg-btn:hover { background: var(--paper-3); color: var(--ink); }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 600;
+    }
+
+    .desk-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 1px;
+      background: var(--rule);
+      border: 1px solid var(--rule);
+      margin-block-end: var(--sp-4);
+    }
+
+    .telemetry-cell {
+      padding: 12px 14px;
+      background: var(--paper);
+    }
+
+    .telemetry-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-block-end: 4px;
+    }
+
+    .telemetry-value {
+      font-family: var(--font-mono);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    /* 2px Azure Keep-Ratio Meter */
+    .desk-meter-wrap { margin-block-end: var(--sp-4); }
+    .desk-meter-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-block-end: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .desk-meter-row strong { color: var(--ink); font-weight: 500; }
+    .desk-meter-track { height: 2px; background: var(--rule-2); overflow: hidden; }
+    .desk-meter-fill {
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0.62);
+      transition: transform 280ms var(--ease-in-out);
+    }
+
+    /* State Banner (Loading / Empty / Error / Success) */
+    .state-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      padding: 12px 14px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper-3);
+      font-size: 0.875rem;
+      margin-block-end: var(--sp-4);
+      animation: banner-in var(--dur-mid) var(--ease-out);
+    }
+
+    .state-banner.is-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-ink);
+      animation: err-shake 260ms var(--ease-out);
+    }
+
+    @keyframes err-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      45% { transform: translateX(5px); }
+      70% { transform: translateX(-3px); }
+      88% { transform: translateX(2px); }
+    }
+
+    .state-banner.is-success {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+    }
+
+    .state-banner-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--rule-2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 700ms linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes banner-in {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Timeline Track */
+    .timeline-shell {
+      position: relative;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      padding: var(--sp-3);
+      margin-block-end: var(--sp-4);
+      overflow-x: auto;
+    }
+
+    .ruler-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding-block-end: var(--sp-2);
+      margin-block-end: var(--sp-2);
+      border-block-end: 1px solid var(--rule);
+      min-inline-size: 620px;
+    }
+
+    .track-lane {
+      position: relative;
+      display: flex;
+      gap: 6px;
+      min-inline-size: 620px;
+      min-block-size: 92px;
+      transition: opacity var(--dur-mid) var(--ease-out);
+    }
+
+    .track-lane.is-loading {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .clip-block {
+      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
-      padding: 16px;
-      background: var(--surface-warm);
-      border: 2.5px solid var(--ink);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-sm);
-      text-decoration: none;
+      align-items: flex-start;
+      min-inline-size: 96px;
+      min-block-size: 88px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      text-align: left;
+      transition: transform var(--dur-fast) var(--ease-out),
+                  background-color var(--dur-fast) var(--ease-out),
+                  border-color var(--dur-fast) var(--ease-out);
     }
-    .issue-card:hover { transform: translate(-1px, -1px); }
-    .issue-card strong { font-size: 0.96rem; line-height: 1.35; }
 
-    footer {
+    .clip-block:hover { transform: translateY(-2px); }
+    .clip-block:active { transform: scale(0.985); }
+
+    .clip-block.is-keep {
+      background: var(--keep);
+      color: var(--keep-ink);
+      border-color: rgba(238, 243, 251, 0.25);
+    }
+
+    .clip-block.is-cut {
+      background-color: var(--cut-bg);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--cut-stripe) 0 6px,
+        transparent 6px 12px
+      );
+      color: var(--ink-2);
+      border-color: var(--rule-2);
+    }
+
+    .clip-name {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .clip-wave {
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 18px;
+      width: 100%;
+    }
+
+    .clip-wave i {
+      display: block;
+      width: 3px;
+      background: rgba(7, 21, 18, 0.48);
+    }
+
+    .clip-block.is-cut .clip-wave i {
+      background: rgba(202, 219, 244, 0.28);
+    }
+
+    .clip-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
+    .clip-tag {
+      display: inline-block;
+      padding: 1px 5px;
+      font-weight: 600;
+      background: rgba(7, 21, 18, 0.18);
+    }
+
+    .clip-block.is-cut .clip-tag {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--rule-2);
+    }
+
+    .razor-line {
+      position: absolute;
+      inset-block: -6px;
+      width: 2px;
+      background: var(--razor);
+      pointer-events: none;
+      transform: translateX(0);
+      transition: transform 280ms var(--ease-in-out);
+    }
+
+    .razor-line::before {
+      content: "";
+      position: absolute;
+      inset-block-start: -4px;
+      inset-inline-start: -4px;
+      width: 10px;
+      height: 10px;
+      background: var(--razor);
+    }
+
+    /* Caption Preview Grid */
+    .caption-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--sp-4);
+      align-items: center;
+    }
+
+    @media (min-width: 768px) {
+      .caption-grid {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+    }
+
+    .caption-monitor {
+      min-block-size: 132px;
+      padding: var(--sp-4);
+      background: #050914;
+      border: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .caption-sample {
+      max-inline-size: 92%;
       text-align: center;
-      color: var(--ink-muted);
-      font-size: 0.86rem;
-      font-weight: 700;
-      padding-top: 8px;
+      line-height: 1.35;
+      transition: opacity var(--dur-fast) var(--ease-out),
+                  transform var(--dur-fast) var(--ease-out);
     }
 
-    @media (max-width: 600px) {
-      .topbar { justify-content: center; }
-      .nav-actions { justify-content: center; }
-      .card { padding: 18px; }
-      .hero { padding: 26px 16px; }
+    .caption-sample.style-classic {
+      color: #FFFFFF;
+      font-size: 1.125rem;
+      font-weight: 700;
+      text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
+    }
+
+    .caption-sample.style-pop {
+      color: #FFC538;
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      text-shadow: -2px -2px 0 #080E1E, 2px -2px 0 #080E1E, -2px 2px 0 #080E1E, 2px 2px 0 #080E1E;
+    }
+
+    .caption-sample.style-box {
+      color: #FFFFFF;
+      background: rgba(15, 23, 45, 0.96);
+      border: 1px solid var(--rule-2);
+      padding: 7px 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .caption-sample.style-karaoke {
+      color: #FFD700;
+      font-size: 1.3rem;
+      font-weight: 700;
+      text-shadow: -2px -2px 0 #050914, 2px -2px 0 #050914, -2px 2px 0 #050914, 2px 2px 0 #050914;
+    }
+
+    .caption-sample.style-lower_third {
+      align-self: flex-end;
+      margin-inline-end: auto;
+      text-align: left;
+      color: var(--ink);
+      background: var(--paper-2);
+      border-inline-start: 3px solid var(--accent);
+      padding: 7px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .style-picker-head {
+      margin: 0 0 var(--sp-2);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .style-picker-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+    }
+
+    .style-btn {
+      min-block-size: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: background-color var(--dur-fast) var(--ease-out),
+                  color var(--dur-fast) var(--ease-out),
+                  border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .style-btn:hover { background: var(--paper-3); color: var(--ink); }
+
+    .style-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       5. Real Studio Showcase (7/5 Split with Real Screenshot + Hairline Specs)
+       ========================================================================= */
+    .studio-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--sp-8);
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .studio-split {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 48px;
+      }
+    }
+
+    .studio-frame {
+      margin: 0;
+      min-width: 0;
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      box-shadow: var(--shadow-deck);
+    }
+
+    .studio-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1024 / 640;
+      object-fit: cover;
+    }
+
+    .studio-caption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--sp-2);
+      padding: 12px 16px;
+      border-block-start: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .spec-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .spec-list li {
+      padding-block: var(--sp-4);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .spec-list h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .spec-list p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    /* =========================================================================
+       6. Responsive Comparison Table (@container Modern Web Guidance)
+       ========================================================================= */
+    .table-wrap {
+      overflow-x: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.9375rem;
+      --col-2: "snipcut (MIT)";
+      --col-3: "Typical Subscription Apps";
+    }
+
+    .compare-table caption {
+      text-align: left;
+      padding: 14px 16px;
+      font-weight: 500;
+      font-size: 0.9375rem;
+      border-block-end: 1px solid var(--rule);
+      background: var(--paper-3);
+      color: var(--ink);
+    }
+
+    .compare-table th,
+    .compare-table td {
+      padding: 14px 16px;
+      text-align: left;
+      vertical-align: top;
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .compare-table tbody tr:last-child th,
+    .compare-table tbody tr:last-child td { border-block-end: none; }
+
+    .compare-table thead th {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--paper-2);
+    }
+
+    .compare-table tbody th { font-weight: 500; color: var(--ink); }
+    .compare-table tbody td:nth-child(2) { color: var(--ink-2); }
+    .compare-table tbody td:nth-child(3) { color: var(--muted); }
+
+    @container (width < 560px) {
+      .compare-table,
+      .compare-table thead,
+      .compare-table tbody,
+      .compare-table tr,
+      .compare-table th,
+      .compare-table td { display: block; }
+
+      .compare-table thead { display: none; }
+
+      .compare-table tbody tr {
+        padding: var(--sp-3) var(--sp-4);
+        border-block-end: 1px solid var(--rule);
+      }
+
+      .compare-table tbody tr:last-child { border-block-end: none; }
+      .compare-table tbody th,
+      .compare-table tbody td { padding: 4px 0; border: 0; }
+      .compare-table tbody th { margin-block-end: 4px; }
+
+      .compare-table tbody td:nth-child(2)::before {
+        content: var(--col-2) ": ";
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      .compare-table tbody td:nth-child(3)::before {
+        content: var(--col-3) ": ";
+        font-weight: 500;
+        color: var(--muted);
+      }
+    }
+
+    /* =========================================================================
+       7. NLE Format Rail + Closing Band + Minimalist Single-Row Footer
+       ========================================================================= */
+    .format-rail {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 1px;
+      background: var(--rule);
+      border: 1px solid var(--rule);
+    }
+
+    .format-cell {
+      padding: var(--sp-4);
+      background: var(--paper-2);
+      transition: background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .format-cell:hover { background: var(--paper-3); }
+
+    .format-ext {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-block-end: 4px;
+    }
+
+    .format-app {
+      display: block;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .format-note {
+      display: block;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      margin-block-start: 2px;
+    }
+
+    .closing-band {
+      margin-block-start: var(--sp-6);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      padding: var(--sp-6);
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+    }
+
+    .closing-band h3 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      font-weight: 300;
+      font-stretch: 125%;
+      color: var(--ink);
+    }
+
+    .closing-band p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    .site-footer {
+      padding-block: var(--sp-8);
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-3);
+    }
+
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 44px;
+      min-inline-size: 44px;
+      padding-inline: 8px;
+      color: var(--ink-2);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: var(--accent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <nav class="topbar" aria-label="Primary Navigation">
-      <a class="brand" href="#">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand-link" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
             <circle cx="6" cy="6" r="3"></circle>
             <circle cx="6" cy="18" r="3"></circle>
             <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
@@ -502,323 +1552,1138 @@
             <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
           </svg>
         </span>
-        <span>snipcut <span style="opacity:0.65;font-size:0.85em;">v0.5</span></span>
+        <span>snipcut</span>
+        <span class="brand-ver">v0.5.1</span>
       </a>
-      <div class="nav-actions">
-        <a class="btn btn--sm" href="https://pypi.org/project/snipcut/">PyPI</a>
-        <a class="btn btn--sm" href="https://github.com/John2754/snipcut">GitHub</a>
-        <button type="button" class="btn btn--sm" id="langBtn" aria-pressed="false">EN / TH</button>
-        <button type="button" class="btn btn--sm" id="themeBtn" aria-pressed="false">Dark Mode</button>
-      </div>
-    </nav>
 
-    <section class="card hero">
-      <span class="pill pill--mint" data-i18n="hero_pill">MIT License / Zero Python Deps / 100% Local-First</span>
-      <h1 data-i18n="hero_title">Cut dead air &amp; style captions locally. No subscriptions.</h1>
-      <p class="hero-sub" data-i18n="hero_sub">
-        Powered by FFmpeg and Python stdlib. Magnetic NLE timeline, Razor split, live 5-style captions,
-        -14 LUFS loudness lock, Voice Polish, and DaVinci Resolve / Premiere / Kdenlive exports on 127.0.0.1.
-      </p>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <button class="menu-button" id="menuButton" type="button" popovertarget="siteMenu" aria-controls="siteMenu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="7" x2="21" y2="7"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="17" x2="21" y2="17"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
 
-      <div class="install-bar">
-        <code id="installCmd">pip install snipcut</code>
-        <button type="button" class="btn btn--sm btn--yellow" id="copyBtn" data-i18n="copy_btn">Copy</button>
-      </div>
+        <ul class="site-menu" id="siteMenu" popover="auto">
+          <li><a href="#cut-desk">Cut desk</a></li>
+          <li><a href="#studio">Studio</a></li>
+          <li><a href="#comparison">Comparison</a></li>
+          <li><a href="#exports">Exports</a></li>
+          <li><a href="https://pypi.org/project/snipcut/" target="_blank" rel="noopener noreferrer">PyPI</a></li>
+          <li><a href="https://github.com/John2754/snipcut" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="scroll-meter" id="scrollMeter" aria-hidden="true"></div>
+  </header>
 
-      <div class="hero-cta-row">
-        <a class="btn btn--yellow" href="https://github.com/John2754/snipcut" data-i18n="cta_github">View on GitHub</a>
-        <a class="btn btn--sky" href="https://pypi.org/project/snipcut/" data-i18n="cta_pypi">Install from PyPI</a>
-        <a class="btn btn--mint" href="https://github.com/John2754/snipcut/releases/latest" data-i18n="cta_release">Latest Release</a>
-      </div>
-    </section>
+  <main id="main">
+    <!-- 1. Hero: Midnight Expanded Display + Real-Time Three.js 3D Hardware Deck -->
+    <section class="hero" id="top" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="hero-meta-tag">MIT License, Python 3.10+ stdlib, local FFmpeg</p>
+          <h1 id="hero-heading">Cut dead air on your own machine.</h1>
+          <p class="hero-lead">
+            A local-first FFmpeg silence cutter, speech polisher, subtitle burner, and NLE timeline exporter running strictly on <code>127.0.0.1</code> with zero cloud uploads.
+          </p>
 
-    <section class="card" aria-labelledby="sim-heading">
-      <div class="section-head">
-        <h2 id="sim-heading" data-i18n="sim_title">Try the interactive timeline &amp; caption preview</h2>
-        <span class="muted" data-i18n="sim_hint">Click any block to toggle Keep / Cut</span>
-      </div>
+          <div class="install-unit">
+            <div class="install-code" aria-label="Install command">
+              <span class="install-prompt" aria-hidden="true">$</span>
+              <code id="installCmd">pip install snipcut</code>
+            </div>
+            <button class="btn-primary" id="copyInstallBtn" type="button">Copy install command</button>
+          </div>
+          <p class="copy-feedback" id="copyFeedback" role="status" aria-live="polite"></p>
 
-      <div class="sim-toolbar">
-        <div class="mode-switch" role="group" aria-label="Silence Pacing Mode">
-          <button type="button" class="mode-btn is-active" data-mode="remove" aria-pressed="true" data-i18n="mode_remove">Remove Silence</button>
-          <button type="button" class="mode-btn" data-mode="fast_forward" aria-pressed="false" data-i18n="mode_ff">Speed-Up 4x</button>
+          <div class="hero-links">
+            <a href="#cut-desk">Try interactive cut desk</a>
+            <a href="https://github.com/John2754/snipcut" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+            <a href="https://pypi.org/project/snipcut/" target="_blank" rel="noopener noreferrer">Package on PyPI</a>
+          </div>
         </div>
-        <div class="sim-stats">
-          <span class="pill" id="simOrig">Orig: 12.0s</span>
-          <span class="pill pill--mint" id="simOut">Out: 7.4s</span>
-          <span class="pill" id="simSaved">Saved: 38%</span>
+
+        <div class="stage-3d" id="hero3dStage" aria-label="Interactive 3D timeline hardware stage">
+          <div class="stage-3d-head">
+            <span class="stage-3d-title">3D Hardware Timeline Deck</span>
+            <span class="stage-3d-readout" id="stage3dReadout">12.0s -> 7.4s (38% cut)</span>
+          </div>
+
+          <div class="stage-viewport" id="stageViewport">
+            <div class="stage-fallback" id="stageFallback" aria-hidden="true">
+              <svg viewBox="0 0 640 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="60,215 320,295 590,190 330,118" fill="#131E3A" stroke="#384C78" stroke-width="1.5" />
+                <polygon points="95,196 205,230 245,212 135,178" fill="#2A8C72" stroke="#78E6C8" stroke-width="1.2" />
+                <polygon points="222,158 296,181 334,164 260,141" fill="#4E2020" stroke="#F05A3B" stroke-width="1.2" />
+                <polygon points="315,244 452,202 414,185 278,227" fill="#2A8C72" stroke="#78E6C8" stroke-width="1.2" />
+                <polygon points="468,176 544,152 508,136 432,160" fill="#2A8C72" stroke="#78E6C8" stroke-width="1.2" />
+                <line x1="214" y1="86" x2="214" y2="255" stroke="#F05A3B" stroke-width="2.5" />
+              </svg>
+            </div>
+            <canvas id="hero3dCanvas" aria-label="Interactive Three.js 3D editing deck showing emerald speech segments and lifted vermilion dead-air slices"></canvas>
+            <div class="stage-callout stage-callout-top" id="calloutTop">SILENCE LIFTED (-32 dB)</div>
+            <div class="stage-callout stage-callout-bot" id="calloutBot">MOVE CURSOR TO TILT DECK</div>
+          </div>
+
+          <div class="stage-meter-track" aria-hidden="true">
+            <div class="stage-meter-fill" id="stageMeterFill"></div>
+          </div>
+
+          <div class="stage-3d-controls">
+            <div class="stage-mode-group" role="group" aria-label="3D timeline cut mode">
+              <button class="mode-btn" type="button" data-3d-mode="cut" aria-pressed="true">Cut Silence</button>
+              <button class="mode-btn" type="button" data-3d-mode="original" aria-pressed="false">Original Track</button>
+              <button class="mode-btn" type="button" data-3d-mode="fast4x" aria-pressed="false">Speed-Up 4x</button>
+            </div>
+            <button class="pause-btn" id="pause3dBtn" type="button" aria-pressed="false">Pause 3D</button>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="sim-timeline" id="simTimeline" aria-label="Demo Timeline Segments"></div>
-
-      <div class="caption-stage">
-        <div class="cap-preview style-classic" id="capPreview">Zero subscriptions. 100% local on your machine.</div>
-      </div>
-      <div class="style-pills" role="group" aria-label="Caption Style Preview">
-        <button type="button" class="btn btn--sm btn--yellow" data-style="classic" aria-pressed="true">Classic</button>
-        <button type="button" class="btn btn--sm" data-style="pop" aria-pressed="false">Viral Pop</button>
-        <button type="button" class="btn btn--sm" data-style="box" aria-pressed="false">Cinema Box</button>
-        <button type="button" class="btn btn--sm" data-style="karaoke" aria-pressed="false">Karaoke</button>
-        <button type="button" class="btn btn--sm" data-style="lower_third" aria-pressed="false">Lower Third</button>
+    <!-- 2. Monumental Hallmark Midnight Statement Band -->
+    <section class="statement-band" aria-labelledby="statement-heading">
+      <div class="container statement-grid gs-reveal">
+        <p class="mega-fig" aria-label="Zero megabytes uploaded">0 MB</p>
+        <div class="statement-copy">
+          <h2 id="statement-heading">Uploaded to the cloud.</h2>
+          <p>
+            Every video frame, audio waveform, and subtitle track stays on <code>127.0.0.1</code>. Open-source MIT license, zero Python runtime dependencies, zero watermarks, and zero account walls.
+          </p>
+          <div class="fact-rail">
+            <div class="fact-cell">
+              <strong>Python 3.10+</strong>
+              <span>Standard library only</span>
+            </div>
+            <div class="fact-cell">
+              <strong>9ms micro-fade</strong>
+              <span>Zero-click audio seams</span>
+            </div>
+            <div class="fact-cell">
+              <strong>5 ASS styles</strong>
+              <span>Burned in with FFmpeg</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="shot-heading">
-      <div class="section-head">
-        <h2 id="shot-heading" data-i18n="shot_title">Real Web Studio (`snipcut serve`)</h2>
-        <span class="muted" data-i18n="shot_sub">6 creator presets, magnetic playhead snap, Razor split (C), EN / TH offline UI</span>
-      </div>
-      <div class="screenshot-frame">
-        <img src="assets/studio-preview.png" alt="snipcut v0.5 Web Studio showing 6 creator presets, live preview, VU meter, and NLE timeline">
+    <!-- 3. Interactive Cut Desk (Full-Width Stepped Midnight Workbench) -->
+    <section class="section" id="cut-desk" aria-labelledby="desk-heading">
+      <div class="container gs-reveal">
+        <div class="section-header">
+          <div>
+            <h2 id="desk-heading">Interactive cut desk</h2>
+            <p>
+              Click any clip to flip Keep or Cut, switch silent-gap pacing, preview all five burned-in caption styles, or test loading, empty, and error states.
+            </p>
+          </div>
+        </div>
+
+        <div class="cut-desk">
+          <div class="desk-controls">
+            <div class="segmented" role="group" aria-label="Silent gap pacing mode">
+              <button class="seg-btn" id="modeRemove" type="button" aria-pressed="true">Remove Silence</button>
+              <button class="seg-btn" id="modeFast" type="button" aria-pressed="false">Speed-Up 4x</button>
+            </div>
+
+            <div class="desk-actions">
+              <button class="btn-secondary" id="btnRescan" type="button">Rescan Audio</button>
+              <button class="btn-secondary" id="btnCutAll" type="button">Cut All</button>
+              <button class="btn-secondary" id="btnResetDesk" type="button">Reset</button>
+              <button class="btn-primary" id="btnExportCheck" type="button">Test Export Check</button>
+            </div>
+          </div>
+
+          <div class="telemetry-strip" aria-label="Live cut statistics">
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Source length</span>
+              <span class="telemetry-value" id="statSource">12.0s</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Tightened output</span>
+              <span class="telemetry-value" id="statOutput">7.4s</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Time saved</span>
+              <span class="telemetry-value" id="statSaved">38% (4.6s)</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Active splice</span>
+              <span class="telemetry-value" id="statSplice">00:02.2</span>
+            </div>
+          </div>
+
+          <div class="desk-meter-wrap">
+            <div class="desk-meter-row">
+              <span>Silence threshold -32 dB</span>
+              <span id="deskMeterText"><strong>7.4s</strong> of 12.0s kept</span>
+            </div>
+            <div class="desk-meter-track" aria-hidden="true">
+              <div class="desk-meter-fill" id="deskMeterFill"></div>
+            </div>
+          </div>
+
+          <div class="state-banner" id="stateBanner" role="status" aria-live="polite" hidden>
+            <span class="state-banner-text" id="stateBannerText"></span>
+            <button class="btn-secondary" id="stateActionBtn" type="button" hidden>Restore speech clips</button>
+          </div>
+
+          <div class="timeline-shell">
+            <div class="ruler-row" aria-hidden="true">
+              <span>00:00.0</span>
+              <span>00:03.0</span>
+              <span>00:06.0</span>
+              <span>00:09.0</span>
+              <span>00:12.0</span>
+            </div>
+            <div class="track-lane" id="trackLane" role="group" aria-label="Sample timeline clips">
+              <div class="razor-line" id="razorLine" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="caption-grid">
+            <div class="caption-monitor" aria-label="Live caption style preview">
+              <div class="caption-sample style-classic" id="captionSample">
+                Dead air gets snipped locally with FFmpeg.
+              </div>
+            </div>
+
+            <div>
+              <p class="style-picker-head">Burned-in caption style (FFmpeg ASS)</p>
+              <div class="style-picker-row" role="group" aria-label="Caption style selector">
+                <button class="style-btn" type="button" data-style="classic" aria-pressed="true">Classic</button>
+                <button class="style-btn" type="button" data-style="pop" aria-pressed="false">Viral Pop</button>
+                <button class="style-btn" type="button" data-style="box" aria-pressed="false">Cinema Box</button>
+                <button class="style-btn" type="button" data-style="karaoke" aria-pressed="false">Karaoke</button>
+                <button class="style-btn" type="button" data-style="lower_third" aria-pressed="false">Lower Third</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="why-heading">
-      <div class="section-head">
-        <h2 id="why-heading" data-i18n="why_title">Why snipcut?</h2>
-        <span class="muted" data-i18n="why_sub">Honest comparison against typical paid subscription cutters</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Capability</th>
-              <th>snipcut (MIT, Local-First)</th>
-              <th>Typical Paid Subscription Apps</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Pricing &amp; Watermarks</td>
-              <td>$0, MIT-licensed, zero watermarks</td>
-              <td>Monthly subscription or watermarked exports</td>
-            </tr>
-            <tr>
-              <td>Privacy &amp; Uploads</td>
-              <td>100% local (127.0.0.1 loopback), zero cloud calls</td>
-              <td>Cloud uploads or account telemetry</td>
-            </tr>
-            <tr>
-              <td>Silence Cuts &amp; 4x Speed-Up</td>
-              <td>Built-in with magnetic snap, Razor split (C), zoom</td>
-              <td>Often gated behind paid tiers</td>
-            </tr>
-            <tr>
-              <td>Captions &amp; Burn-In</td>
-              <td>Inline editor, 5 pro styles, optional local Whisper</td>
-              <td>Per-minute caption credits</td>
-            </tr>
-            <tr>
-              <td>Voice Polish &amp; Loudness</td>
-              <td>Pure FFmpeg Voice Polish + -14 LUFS lock</td>
-              <td>Separate add-on subscription</td>
-            </tr>
-            <tr>
-              <td>Python Dependencies</td>
-              <td>Zero (Python 3.10+ stdlib only)</td>
-              <td>Heavy installers or proprietary runtimes</td>
-            </tr>
-          </tbody>
-        </table>
+    <!-- 4. Real Studio Capture + Engineering Details -->
+    <section class="section" id="studio" aria-labelledby="studio-heading">
+      <div class="container gs-reveal">
+        <div class="section-header">
+          <div>
+            <h2 id="studio-heading">The real local studio</h2>
+            <p>
+              Run <code>snipcut serve</code> to open the browser workbench directly on <code>127.0.0.1:8787</code> with batch queue, razor split, and live VU meter.
+            </p>
+          </div>
+        </div>
+
+        <div class="studio-split">
+          <figure class="studio-frame">
+            <img
+              src="./assets/studio-preview.png"
+              alt="Actual screenshot of snipcut v0.5 local Studio running on 127.0.0.1 showing video preview, clip queue, creator presets, and aspect ratio controls"
+              width="1024"
+              height="640"
+              fetchpriority="high"
+            />
+            <figcaption class="studio-caption">
+              <span>snipcut serve (127.0.0.1:8787)</span>
+              <span>Real capture, unretouched</span>
+            </figcaption>
+          </figure>
+
+          <ul class="spec-list">
+            <li>
+              <h3>Audio-only silence scan</h3>
+              <p>Runs FFmpeg with <code>-vn</code> to detect silence ranges rapidly without decoding video frames, then snaps edits to clean speech boundaries.</p>
+            </li>
+            <li>
+              <h3>Zero-click 9ms micro-fades</h3>
+              <p>Every splice applies short audio fades, sample-rate locking, and optional EBU R128 loudness normalization (<code>-14 LUFS</code>) so jump cuts stay clean.</p>
+            </li>
+            <li>
+              <h3>Six one-click creator presets</h3>
+              <p>Switch cleanly between YouTube Tight, Podcast Natural, Shorts 9:16, Lecture Clean, Gaming Highlights, and ASMR thresholds in one click.</p>
+            </li>
+            <li>
+              <h3>Strict loopback security</h3>
+              <p>Server binds only to <code>127.0.0.1</code> or <code>::1</code>, invokes FFmpeg via argv lists with <code>shell=False</code>, and guards all file paths against traversal.</p>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="eco-heading">
-      <div class="section-head">
-        <h2 id="eco-heading" data-i18n="eco_title">Export to every major NLE</h2>
-        <span class="muted" data-i18n="eco_sub">Or grab everything at once with 1-click Creator Pack (.zip)</span>
-      </div>
-      <div class="eco-grid">
-        <div class="eco-item"><strong>DaVinci Resolve / FCP</strong><span>.fcpxml (v1.9)</span></div>
-        <div class="eco-item"><strong>Premiere Pro</strong><span>.edl (CMX 3600)</span></div>
-        <div class="eco-item"><strong>Kdenlive / Shotcut</strong><span>.mlt (MLT XML)</span></div>
-        <div class="eco-item"><strong>OpenTimelineIO</strong><span>.otio (Timeline.1)</span></div>
-        <div class="eco-item"><strong>Captions &amp; Chapters</strong><span>.srt / .txt / .json</span></div>
-        <div class="eco-item"><strong>Creator Pack</strong><span>All-in-one .zip</span></div>
+    <!-- 5. Honest Comparison Table -->
+    <section class="section" id="comparison" aria-labelledby="compare-heading">
+      <div class="container gs-reveal">
+        <div class="section-header">
+          <div>
+            <h2 id="compare-heading">Built for local control</h2>
+            <p>
+              A straightforward architectural comparison against typical cloud-hosted or subscription-gated silence cutters.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compare-table">
+            <caption>Architectural comparison</caption>
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">snipcut (MIT)</th>
+                <th scope="col">Typical Subscription Apps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Video processing</th>
+                <td>100% local FFmpeg on <code>127.0.0.1</code></td>
+                <td>Cloud upload queues or online license checks</td>
+              </tr>
+              <tr>
+                <th scope="row">Runtime dependencies</th>
+                <td>Zero Python dependencies (stdlib + FFmpeg)</td>
+                <td>Heavy Electron bundles or cloud SDK stacks</td>
+              </tr>
+              <tr>
+                <th scope="row">Aspect reframe</th>
+                <td>Original, 16:9, 9:16, 4:5, and 1:1 (Blur Fit or Crop)</td>
+                <td>Often locked to single-platform vertical exports</td>
+              </tr>
+              <tr>
+                <th scope="row">Caption workflow</th>
+                <td>5 ASS styles + interactive timing editor + local Whisper</td>
+                <td>Per-minute transcription credits or watermarked free tiers</td>
+              </tr>
+              <tr>
+                <th scope="row">NLE timeline export</th>
+                <td><code>.xml</code>, <code>.edl</code>, <code>.mlt</code>, <code>.otio</code>, and Creator Pack <code>.zip</code></td>
+                <td>Frequently gated behind higher subscription tiers</td>
+              </tr>
+              <tr>
+                <th scope="row">License &amp; cost</th>
+                <td>Free, MIT open source, zero watermarks</td>
+                <td>Recurring monthly billing per seat</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="roadmap-heading">
-      <div class="section-head">
-        <h2 id="roadmap-heading" data-i18n="contrib_title">Planned Roadmap (v0.6)</h2>
-        <span class="muted" data-i18n="contrib_sub">Solo-maintained personal project (MIT License)</span>
-      </div>
-      <div class="issues-grid">
-        <a class="issue-card" href="https://github.com/John2754/snipcut/issues/5">
-          <span class="pill pill--mint">#5 Planned</span>
-          <strong>[i18n]: Add Japanese (ja) and Spanish (es) offline UI dictionaries</strong>
-          <span class="muted">src/snipcut/static/app.js</span>
-        </a>
-        <a class="issue-card" href="https://github.com/John2754/snipcut/issues/6">
-          <span class="pill pill--mint">#6 Planned</span>
-          <strong>[Audio]: Add optional background music ducking track (-22 dB under speech)</strong>
-          <span class="muted">src/snipcut/exporters.py</span>
-        </a>
-        <a class="issue-card" href="https://github.com/John2754/snipcut/issues/7">
-          <span class="pill pill--mint">#7 Planned</span>
-          <strong>[Timeline]: Add keyboard frame-stepping (',' / '.') and In/Out trim nudge handles</strong>
-          <span class="muted">src/snipcut/static/</span>
-        </a>
+    <!-- 6. NLE Format Rail & Closing Install Band -->
+    <section class="section" id="exports" aria-labelledby="exports-heading">
+      <div class="container gs-reveal">
+        <div class="section-header">
+          <div>
+            <h2 id="exports-heading">Export straight into your editor</h2>
+            <p>
+              Render tightened MP4 and MP3 files locally, or export non-destructive edit lists to finish color grading and sound design in your preferred NLE.
+            </p>
+          </div>
+        </div>
+
+        <div class="format-rail" role="list">
+          <div class="format-cell" role="listitem">
+            <span class="format-ext">.xml</span>
+            <span class="format-app">Premiere Pro &amp; Final Cut</span>
+            <span class="format-note">FCPXML 1.9 timeline cuts</span>
+          </div>
+          <div class="format-cell" role="listitem">
+            <span class="format-ext">.edl</span>
+            <span class="format-app">DaVinci Resolve</span>
+            <span class="format-note">CMX 3600 edit decision list</span>
+          </div>
+          <div class="format-cell" role="listitem">
+            <span class="format-ext">.mlt</span>
+            <span class="format-app">Kdenlive &amp; Shotcut</span>
+            <span class="format-note">Native MLT XML project</span>
+          </div>
+          <div class="format-cell" role="listitem">
+            <span class="format-ext">.otio</span>
+            <span class="format-app">OpenTimelineIO</span>
+            <span class="format-note">Studio pipeline interchange</span>
+          </div>
+          <div class="format-cell" role="listitem">
+            <span class="format-ext">.zip</span>
+            <span class="format-app">Creator Pack</span>
+            <span class="format-note">MP4 + SRT + all NLE timelines</span>
+          </div>
+        </div>
+
+        <div class="closing-band">
+          <div>
+            <h3>Install once, edit offline whenever you need</h3>
+            <p>Requires Python 3.10+ and FFmpeg in your PATH. Run <code>snipcut serve</code> or <code>snipcut doctor</code> to verify setup.</p>
+          </div>
+          <button class="btn-primary" id="copyInstallBtnBottom" type="button">Copy install command</button>
+        </div>
       </div>
     </section>
+  </main>
 
-    <footer>
-      MIT Licensed &middot; Built 100% offline-first with Python stdlib &amp; FFmpeg &middot;
-      <a href="https://github.com/John2754/snipcut">John2754/snipcut</a>
-    </footer>
-  </div>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p style="margin: 0;">snipcut v0.5.1 · Solo-maintained MIT open-source project.</p>
+      <div class="footer-links">
+        <a href="https://github.com/John2754/snipcut" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://pypi.org/project/snipcut/" target="_blank" rel="noopener noreferrer">PyPI</a>
+        <a href="https://github.com/John2754/snipcut/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/John2754/snipcut/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+      </div>
+    </div>
+  </footer>
 
+  <!-- Non-blocking GSAP + ScrollTrigger (deferred) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+
+  <!-- Core UI Interactivity: Responsive Navbar, Copy, Interactive Cut Desk, GSAP Scroll Choreography -->
   <script>
     (() => {
-      "use strict";
-      const segs = [
-        { label: "#1 Intro", dur: 2.2, kind: "keep" },
-        { label: "#2 Pause", dur: 1.6, kind: "cut" },
-        { label: "#3 Demo", dur: 3.1, kind: "keep" },
-        { label: "#4 Silence", dur: 1.8, kind: "cut" },
-        { label: "#5 Tip", dur: 2.1, kind: "keep" },
-        { label: "#6 Tail", dur: 1.2, kind: "cut" },
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      /* 1. Responsive Navbar Switch via ResizeObserver (Modern Web Guidance) */
+      const header = document.getElementById("siteHeader");
+      const menu = document.getElementById("siteMenu");
+      const menuBtn = document.getElementById("menuButton");
+      const headerInner = header.querySelector(".header-inner");
+
+      let wideMinWidth = 0;
+      function measureWideWidth() {
+        header.classList.add("is-measuring", "is-wide");
+        let total = 40;
+        for (const child of headerInner.children) {
+          total += child.getBoundingClientRect().width;
+        }
+        total += 24;
+        header.classList.remove("is-measuring");
+        wideMinWidth = total;
+      }
+
+      function updateNavLayout() {
+        if (!wideMinWidth) measureWideWidth();
+        const fits = headerInner.clientWidth >= wideMinWidth;
+        header.classList.toggle("is-wide", fits);
+        if (fits && menu.matches(":popover-open")) {
+          menu.hidePopover();
+        }
+      }
+
+      menu.querySelectorAll("a[href^='#']").forEach((a) => {
+        a.addEventListener("click", () => {
+          if (menu.matches(":popover-open")) menu.hidePopover();
+        });
+      });
+
+      const ro = new ResizeObserver(updateNavLayout);
+      ro.observe(headerInner);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          wideMinWidth = 0;
+          updateNavLayout();
+        });
+      }
+      updateNavLayout();
+
+      /* 2. Compositor Scroll Progress Meter (2px Azure Hairline) */
+      const scrollMeter = document.getElementById("scrollMeter");
+      let scrollRaf = 0;
+      function paintScrollMeter() {
+        scrollRaf = 0;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        scrollMeter.style.transform = `scaleX(${p.toFixed(4)})`;
+      }
+      window.addEventListener("scroll", () => {
+        if (!scrollRaf) scrollRaf = requestAnimationFrame(paintScrollMeter);
+      }, { passive: true });
+      paintScrollMeter();
+
+      /* 3. Copy Install Command */
+      const copyFeedback = document.getElementById("copyFeedback");
+      const installText = "pip install snipcut";
+      let copyTimer = null;
+
+      async function handleCopy(btn) {
+        const original = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = original;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(installText);
+          }
+          btn.innerHTML = `<svg class="copy-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg><span>Copied command</span>`;
+          copyFeedback.textContent = "Copied: pip install snipcut";
+        } catch {
+          copyFeedback.textContent = "Select and copy: pip install snipcut";
+        }
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          btn.textContent = original;
+          copyFeedback.textContent = "";
+        }, 2200);
+      }
+
+      document.getElementById("copyInstallBtn").addEventListener("click", (e) => handleCopy(e.currentTarget));
+      document.getElementById("copyInstallBtnBottom").addEventListener("click", (e) => handleCopy(e.currentTarget));
+
+      /* 4. Interactive Cut Desk (Full State Coverage: Idle, Loading, Empty, Error, Success) */
+      const INITIAL_CLIPS = [
+        { id: 1, name: "#1 Intro", duration: 2.2, keep: true, bars: [45, 92, 68, 98, 56, 84, 72] },
+        { id: 2, name: "#2 Pause", duration: 1.6, keep: false, bars: [14, 18, 12, 16, 14] },
+        { id: 3, name: "#3 Walkthrough", duration: 3.1, keep: true, bars: [62, 88, 100, 58, 90, 76, 95, 64, 82] },
+        { id: 4, name: "#4 Dead Air", duration: 1.8, keep: false, bars: [16, 12, 18, 14, 12] },
+        { id: 5, name: "#5 Wrap-up", duration: 2.1, keep: true, bars: [70, 96, 62, 88, 78, 92, 50] },
+        { id: 6, name: "#6 Tail", duration: 1.2, keep: false, bars: [15, 12, 16, 12] }
       ];
-      let mode = "remove";
-      let lang = "en";
 
-      const I18N = {
-        en: {
-          hero_pill: "MIT License / Zero Python Deps / 100% Local-First",
-          hero_title: "Cut dead air & style captions locally. No subscriptions.",
-          hero_sub: "Powered by FFmpeg and Python stdlib. Magnetic NLE timeline, Razor split, live 5-style captions, -14 LUFS loudness lock, Voice Polish, and DaVinci Resolve / Premiere / Kdenlive exports on 127.0.0.1.",
-          copy_btn: "Copy",
-          cta_github: "View on GitHub",
-          cta_pypi: "Install from PyPI",
-          cta_release: "Latest Release",
-          sim_title: "Try the interactive timeline & caption preview",
-          sim_hint: "Click any block to toggle Keep / Cut",
-          mode_remove: "Remove Silence",
-          mode_ff: "Speed-Up 4x",
-          shot_title: "Real Web Studio (`snipcut serve`)",
-          shot_sub: "6 creator presets, magnetic playhead snap, Razor split (C), EN / TH offline UI",
-          why_title: "Why snipcut?",
-          why_sub: "Honest comparison against typical paid subscription cutters",
-          eco_title: "Export to every major NLE",
-          eco_sub: "Or grab everything at once with 1-click Creator Pack (.zip)",
-          contrib_title: "Planned Roadmap (v0.6)",
-          contrib_sub: "Solo-maintained personal project (MIT License)",
-        },
-        th: {
-          hero_pill: "MIT License / ไม่ต้องลงไลบรารีเพิ่ม / รันบนเครื่อง 100%",
-          hero_title: "ตัดเสียงเงียบและแต่งซับในเครื่อง ไม่ต้องจ่ายรายเดือน",
-          hero_sub: "ขับเคลื่อนด้วย FFmpeg และ Python stdlib ไทม์ไลน์แม่เหล็ก, กรรไกรตัดแบ่ง (C), ซับไตเติล 5 สไตล์, ล็อกความดัง -14 LUFS, Voice Polish และส่งออกไฟล์ Resolve / Premiere / Kdenlive บน 127.0.0.1",
-          copy_btn: "คัดลอก",
-          cta_github: "เปิดดูบน GitHub",
-          cta_pypi: "ติดตั้งจาก PyPI",
-          cta_release: "เวอร์ชันล่าสุด",
-          sim_title: "ลองเล่นไทม์ไลน์และพรีวิวสไตล์ซับไตเติลสดๆ",
-          sim_hint: "คลิกที่แท่งคลิปเพื่อสลับ เก็บ (KEEP) / ตัด (CUT)",
-          mode_remove: "ตัดช่วงเงียบออก",
-          mode_ff: "เร่งช่วงเงียบ 4x",
-          shot_title: "หน้าตา Web Studio จริง (`snipcut serve`)",
-          shot_sub: "6 พรีเซ็ต, แม่เหล็ก Snap, Razor split (C), สลับภาษา EN / TH ออฟไลน์",
-          why_title: "ทำไมต้อง snipcut?",
-          why_sub: "เทียบตรงๆ กับแอปตัดต่อรายเดือนทั่วไป",
-          eco_title: "ส่งออกไปโปรแกรมตัดต่อได้ครบทุกค่าย",
-          eco_sub: "หรือกดทีเดียวได้ Creator Pack (.zip) ครบชุด",
-          contrib_title: "แผนพัฒนาถัดไป (v0.6)",
-          contrib_sub: "โปรเจกต์ส่วนตัวที่พัฒนาและดูแลคนเดียว (MIT License)",
-        },
-      };
+      let clips = INITIAL_CLIPS.map((c) => ({ ...c }));
+      let pacingMode = "remove";
+      let activeSpliceIdx = 1;
+      let scanTimer = null;
 
-      const tl = document.getElementById("simTimeline");
-      const origEl = document.getElementById("simOrig");
-      const outEl = document.getElementById("simOut");
-      const savedEl = document.getElementById("simSaved");
-      const capEl = document.getElementById("capPreview");
+      const trackLane = document.getElementById("trackLane");
+      const razorLine = document.getElementById("razorLine");
+      const statSource = document.getElementById("statSource");
+      const statOutput = document.getElementById("statOutput");
+      const statSaved = document.getElementById("statSaved");
+      const statSplice = document.getElementById("statSplice");
+      const deskMeterText = document.getElementById("deskMeterText");
+      const deskMeterFill = document.getElementById("deskMeterFill");
+      const stateBanner = document.getElementById("stateBanner");
+      const stateBannerText = document.getElementById("stateBannerText");
+      const stateActionBtn = document.getElementById("stateActionBtn");
 
-      function renderSim() {
-        tl.innerHTML = "";
-        let total = 0;
-        let out = 0;
-        segs.forEach((s) => {
-          total += s.dur;
-          out += s.kind === "keep" ? s.dur : (mode === "fast_forward" ? s.dur * 0.25 : 0);
+      function showBanner(type, message, showRestore = false) {
+        stateBanner.hidden = false;
+        stateBanner.className = "state-banner";
+        if (type === "error") stateBanner.classList.add("is-error");
+        if (type === "success") stateBanner.classList.add("is-success");
+        stateBannerText.textContent = "";
+        if (type === "loading") {
+          const sp = document.createElement("span");
+          sp.className = "spinner";
+          sp.setAttribute("aria-hidden", "true");
+          stateBannerText.appendChild(sp);
+        }
+        stateBannerText.appendChild(document.createTextNode(message));
+        stateActionBtn.hidden = !showRestore;
+      }
+
+      function hideBanner() {
+        stateBanner.hidden = true;
+        stateActionBtn.hidden = true;
+      }
+
+      function computeStats() {
+        const total = clips.reduce((s, c) => s + c.duration, 0);
+        const keptSpeech = clips.filter((c) => c.keep).reduce((s, c) => s + c.duration, 0);
+        const cutSpan = total - keptSpeech;
+        const output = pacingMode === "remove" ? keptSpeech : keptSpeech + cutSpan / 4;
+        const saved = Math.max(0, total - output);
+        const pct = total > 0 ? Math.round((saved / total) * 100) : 0;
+
+        let spliceTime = 0;
+        for (let i = 0; i < activeSpliceIdx && i < clips.length; i++) {
+          spliceTime += clips[i].duration;
+        }
+
+        statSource.textContent = `${total.toFixed(1)}s`;
+        statOutput.textContent = `${output.toFixed(1)}s`;
+        statSaved.textContent = `${pct}% (${saved.toFixed(1)}s)`;
+        statSplice.textContent = `00:${spliceTime.toFixed(1).padStart(4, "0")}`;
+
+        const ratio = total > 0 ? Math.min(1, Math.max(0, output / total)) : 0;
+        deskMeterFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+        deskMeterText.innerHTML = `<strong>${output.toFixed(1)}s</strong> of ${total.toFixed(1)}s kept`;
+
+        if (keptSpeech === 0 && pacingMode === "remove") {
+          showBanner("empty", "Empty output: all clips are marked CUT. Restore at least one Keep clip before exporting.", true);
+        } else if (!stateBanner.classList.contains("is-error") && !stateBanner.classList.contains("is-success")) {
+          hideBanner();
+        }
+      }
+
+      function positionRazor() {
+        const blocks = trackLane.querySelectorAll(".clip-block");
+        const target = blocks[Math.min(activeSpliceIdx, blocks.length - 1)];
+        if (!target) return;
+        razorLine.style.transform = `translateX(${Math.max(0, target.offsetLeft - 3)}px)`;
+      }
+
+      function renderTimeline() {
+        trackLane.querySelectorAll(".clip-block").forEach((n) => n.remove());
+        clips.forEach((clip, idx) => {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "sim-seg " + s.kind;
-          btn.style.flex = String(s.dur);
-          const badge = s.kind === "keep" ? "KEEP" : (mode === "fast_forward" ? "4X" : "CUT");
-          btn.innerHTML = `<span>${s.label}</span><span class="sim-seg-badge">${badge} &middot; ${s.dur.toFixed(1)}s</span>`;
+          btn.className = `clip-block ${clip.keep ? "is-keep" : "is-cut"}`;
+          btn.style.flexGrow = String(clip.duration);
+          btn.setAttribute("aria-pressed", String(clip.keep));
+
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "clip-name";
+          nameSpan.textContent = clip.name;
+
+          const waveSpan = document.createElement("span");
+          waveSpan.className = "clip-wave";
+          waveSpan.setAttribute("aria-hidden", "true");
+          clip.bars.forEach((h) => {
+            const bar = document.createElement("i");
+            bar.style.height = `${h}%`;
+            waveSpan.appendChild(bar);
+          });
+
+          const metaSpan = document.createElement("span");
+          metaSpan.className = "clip-meta";
+          const tag = document.createElement("span");
+          tag.className = "clip-tag";
+          tag.textContent = clip.keep ? "KEEP" : (pacingMode === "fast" ? "4X" : "CUT");
+          const dur = document.createElement("span");
+          dur.textContent = `${clip.duration.toFixed(1)}s`;
+          metaSpan.append(tag, dur);
+
+          btn.append(nameSpan, waveSpan, metaSpan);
           btn.addEventListener("click", () => {
-            s.kind = s.kind === "keep" ? "cut" : "keep";
-            renderSim();
+            clearTimeout(scanTimer);
+            trackLane.classList.remove("is-loading");
+            clip.keep = !clip.keep;
+            activeSpliceIdx = idx;
+            hideBanner();
+            renderTimeline();
           });
-          tl.appendChild(btn);
+          trackLane.insertBefore(btn, razorLine);
         });
-        const pct = total > 0 ? Math.round(((total - out) / total) * 100) : 0;
-        origEl.textContent = `Orig: ${total.toFixed(1)}s`;
-        outEl.textContent = `Out: ${out.toFixed(1)}s`;
-        savedEl.textContent = `Saved: ${pct}%`;
+        computeStats();
+        requestAnimationFrame(positionRazor);
       }
 
-      document.querySelectorAll(".mode-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          mode = btn.dataset.mode;
-          document.querySelectorAll(".mode-btn").forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle("is-active", active);
-            b.setAttribute("aria-pressed", String(active));
-          });
-          renderSim();
-        });
+      const modeRemove = document.getElementById("modeRemove");
+      const modeFast = document.getElementById("modeFast");
+
+      function setMode(next) {
+        pacingMode = next;
+        modeRemove.setAttribute("aria-pressed", String(next === "remove"));
+        modeFast.setAttribute("aria-pressed", String(next === "fast"));
+        hideBanner();
+        renderTimeline();
+      }
+      modeRemove.addEventListener("click", () => setMode("remove"));
+      modeFast.addEventListener("click", () => setMode("fast"));
+
+      document.getElementById("btnRescan").addEventListener("click", () => {
+        clearTimeout(scanTimer);
+        trackLane.classList.add("is-loading");
+        showBanner("loading", "Scanning audio track with FFmpeg silencedetect (-32 dB, 0.35s)...", false);
+        const delay = reducedMotion.matches ? 80 : 420;
+        scanTimer = setTimeout(() => {
+          clips = INITIAL_CLIPS.map((c) => ({ ...c }));
+          activeSpliceIdx = 1;
+          trackLane.classList.remove("is-loading");
+          renderTimeline();
+          showBanner("success", "Scan complete: 3 speech clips kept, 3 silence gaps marked (4.6s saved).", false);
+        }, delay);
       });
 
-      document.querySelectorAll("[data-style]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const st = btn.dataset.style;
-          capEl.className = "cap-preview style-" + st;
-          document.querySelectorAll("[data-style]").forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle("btn--yellow", active);
-            b.setAttribute("aria-pressed", String(active));
-          });
-        });
+      document.getElementById("btnCutAll").addEventListener("click", () => {
+        clearTimeout(scanTimer);
+        trackLane.classList.remove("is-loading");
+        clips.forEach((c) => { c.keep = false; });
+        hideBanner();
+        renderTimeline();
       });
 
-      const copyBtn = document.getElementById("copyBtn");
-      copyBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText("pip install snipcut");
-        } catch (_err) {
-          // Clipboard fallback ignored on restricted contexts
+      function restoreDefaults() {
+        clearTimeout(scanTimer);
+        trackLane.classList.remove("is-loading");
+        clips = INITIAL_CLIPS.map((c) => ({ ...c }));
+        activeSpliceIdx = 1;
+        hideBanner();
+        renderTimeline();
+      }
+
+      document.getElementById("btnResetDesk").addEventListener("click", restoreDefaults);
+      stateActionBtn.addEventListener("click", restoreDefaults);
+
+      document.getElementById("btnExportCheck").addEventListener("click", () => {
+        clearTimeout(scanTimer);
+        trackLane.classList.remove("is-loading");
+        const keptCount = clips.filter((c) => c.keep).length;
+        if (keptCount === 0 && pacingMode === "remove") {
+          showBanner("error", "Export blocked: 0 kept segments selected. Restore at least one Keep clip or switch to Speed-Up 4x.", true);
+        } else {
+          showBanner("success", `Export check passed: ${keptCount} speech clips ready for MP4, FCPXML, EDL, MLT, and OTIO.`, false);
         }
-        copyBtn.textContent = lang === "th" ? "คัดลอกแล้ว!" : "Copied!";
-        setTimeout(() => { copyBtn.textContent = I18N[lang].copy_btn; }, 1400);
       });
 
-      const themeBtn = document.getElementById("themeBtn");
-      function setTheme(dark) {
-        if (dark) document.documentElement.setAttribute("data-theme", "dark");
-        else document.documentElement.removeAttribute("data-theme");
-        themeBtn.setAttribute("aria-pressed", String(dark));
-        themeBtn.textContent = dark ? "Light Mode" : "Dark Mode";
-      }
-      themeBtn.addEventListener("click", () => {
-        setTheme(document.documentElement.getAttribute("data-theme") !== "dark");
-      });
-
-      const langBtn = document.getElementById("langBtn");
-      langBtn.addEventListener("click", () => {
-        lang = lang === "en" ? "th" : "en";
-        const d = I18N[lang];
-        document.querySelectorAll("[data-i18n]").forEach((n) => {
-          if (d[n.dataset.i18n]) n.textContent = d[n.dataset.i18n];
+      const captionSample = document.getElementById("captionSample");
+      const styleButtons = document.querySelectorAll(".style-btn");
+      styleButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const style = btn.dataset.style;
+          styleButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          captionSample.style.opacity = "0";
+          captionSample.style.transform = "translateY(4px)";
+          requestAnimationFrame(() => {
+            captionSample.className = `caption-sample style-${style}`;
+            captionSample.style.opacity = "1";
+            captionSample.style.transform = "translateY(0)";
+          });
         });
-        document.documentElement.setAttribute("lang", lang);
-        langBtn.setAttribute("aria-pressed", String(lang === "th"));
-        langBtn.textContent = lang === "th" ? "TH / EN" : "EN / TH";
       });
 
-      renderSim();
+      window.addEventListener("resize", () => requestAnimationFrame(positionRazor));
+      renderTimeline();
+
+      /* 5. GSAP + ScrollTrigger Non-Uniform Staggered Choreography (visible by default) */
+      window.addEventListener("load", () => {
+        if (!window.gsap || !window.ScrollTrigger) return;
+        const { gsap, ScrollTrigger } = window;
+        gsap.registerPlugin(ScrollTrigger);
+
+        const mm = gsap.matchMedia();
+        mm.add("(prefers-reduced-motion: no-preference)", () => {
+          gsap.utils.toArray(".gs-reveal").forEach((el) => {
+            gsap.from(el, {
+              y: 18,
+              opacity: 0.76,
+              duration: 0.52,
+              ease: "power3.out",
+              immediateRender: false,
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: el,
+                start: "top 88%",
+                once: true
+              }
+            });
+          });
+
+          [".fact-rail .fact-cell", ".spec-list li", ".format-rail .format-cell"].forEach((sel) => {
+            const items = gsap.utils.toArray(sel);
+            if (!items.length) return;
+            gsap.from(items, {
+              y: 14,
+              opacity: 0.75,
+              duration: 0.42,
+              ease: "power3.out",
+              stagger: { amount: 0.22, ease: "power2.out" },
+              immediateRender: false,
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: items[0].parentElement,
+                start: "top 88%",
+                once: true
+              }
+            });
+          });
+        });
+      });
     })();
+  </script>
+
+  <!-- Interactive Three.js 3D Hardware Timeline Deck (lazy module, pause control, IO-gated) -->
+  <script type="module">
+    const canvas = document.getElementById("hero3dCanvas");
+    const viewport = document.getElementById("stageViewport");
+    const fallback = document.getElementById("stageFallback");
+    const readout = document.getElementById("stage3dReadout");
+    const calloutTop = document.getElementById("calloutTop");
+    const meterFill = document.getElementById("stageMeterFill");
+    const modeButtons = document.querySelectorAll("[data-3d-mode]");
+    const pauseBtn = document.getElementById("pause3dBtn");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let currentMode = "cut";
+    let userPaused = reducedMotion.matches;
+    let inView = true;
+    let tabVisible = !document.hidden;
+
+    const MODE_META = {
+      cut: {
+        readout: "12.0s -> 7.4s (38% cut)",
+        callout: "SILENCE LIFTED (-32 dB)",
+        meter: 0.62
+      },
+      original: {
+        readout: "12.0s -> 12.0s (raw track)",
+        callout: "RAW RECORDING (6 SEGMENTS)",
+        meter: 1.0
+      },
+      fast4x: {
+        readout: "12.0s -> 8.6s (gaps at 4x)",
+        callout: "GAPS COMPRESSED 4X",
+        meter: 0.72
+      }
+    };
+
+    function syncModeUI(mode) {
+      currentMode = mode;
+      modeButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset["3dMode"] === mode)));
+      const meta = MODE_META[mode];
+      readout.textContent = meta.readout;
+      calloutTop.textContent = meta.callout;
+      meterFill.style.transform = `scaleX(${meta.meter})`;
+    }
+
+    function syncPauseUI() {
+      pauseBtn.setAttribute("aria-pressed", String(userPaused));
+      pauseBtn.textContent = userPaused ? "Play 3D" : "Pause 3D";
+    }
+    syncPauseUI();
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => syncModeUI(btn.dataset["3dMode"]));
+    });
+
+    async function initThreeDeck() {
+      let THREE;
+      try {
+        THREE = await import("three");
+      } catch {
+        return;
+      }
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+      } catch {
+        return;
+      }
+
+      const dprCap = window.innerWidth < 640 ? 1.25 : 2;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.24;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+      camera.position.set(0.1, 5.1, 9.6);
+      camera.lookAt(0, 0.05, 0);
+
+      // Studio Lighting Harmonized with Midnight Ground (fast zero-shadow-pass lighting)
+      scene.add(new THREE.AmbientLight(0xcbdaf5, 0.6));
+
+      const keyLight = new THREE.DirectionalLight(0xeef6ff, 2.3);
+      keyLight.position.set(5, 8.5, 5.5);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x74c7f7, 1.35);
+      rimLight.position.set(-6, 4.5, -5);
+      scene.add(rimLight);
+
+      const razorPoint = new THREE.PointLight(0xf05a3b, 4.6, 8.5, 1.6);
+      razorPoint.position.set(-1.3, 1.4, 1.1);
+      scene.add(razorPoint);
+
+      const emeraldFill = new THREE.PointLight(0x43c6a4, 2.0, 7.5, 1.5);
+      emeraldFill.position.set(1.6, 1.2, 1.6);
+      scene.add(emeraldFill);
+
+      const rig = new THREE.Group();
+      rig.rotation.set(0.22, -0.34, -0.02);
+      scene.add(rig);
+
+      // Grounded Contact Shadow Plate (zero shadow-map GPU overhead)
+      const contactShadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.8, 3.4),
+        new THREE.MeshBasicMaterial({ color: 0x030610, transparent: true, opacity: 0.62 })
+      );
+      contactShadow.rotation.x = -Math.PI / 2;
+      contactShadow.position.y = -0.52;
+      rig.add(contactShadow);
+
+      // Anodized Midnight-Slate Aluminum Chassis
+      const chassisMat = new THREE.MeshStandardMaterial({ color: 0x131d36, roughness: 0.36, metalness: 0.78 });
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.34, 2.65), chassisMat);
+      chassis.position.y = -0.32;
+      rig.add(chassis);
+
+      // Brushed Alloy Rails
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x4f689c, roughness: 0.28, metalness: 0.88 });
+      const frontRail = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.075, 0.09), railMat);
+      frontRail.position.set(0, -0.11, 1.3);
+      rig.add(frontRail);
+      const backRail = frontRail.clone();
+      backRail.position.z = -1.3;
+      rig.add(backRail);
+
+      // Recessed Well
+      const well = new THREE.Mesh(
+        new THREE.BoxGeometry(6.5, 0.05, 1.92),
+        new THREE.MeshStandardMaterial({ color: 0x080e1e, roughness: 0.75, metalness: 0.2 })
+      );
+      well.position.y = -0.13;
+      rig.add(well);
+
+      // Timecode Ruler Ticks
+      const tickMat = new THREE.MeshStandardMaterial({ color: 0x92a8c9, roughness: 0.35, metalness: 0.65 });
+      for (let i = -12; i <= 12; i++) {
+        const tick = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, i % 4 === 0 ? 0.16 : 0.08), tickMat);
+        tick.position.set(i * 0.25, -0.09, 1.08);
+        rig.add(tick);
+      }
+
+      // Fast Physically-Shaded Standard Materials (avoids heavy Physical shader TBT stall)
+      const keepMat = new THREE.MeshStandardMaterial({
+        color: 0x269b7e,
+        emissive: 0x0b342a,
+        roughness: 0.22,
+        metalness: 0.32
+      });
+      const cutMat = new THREE.MeshStandardMaterial({
+        color: 0x622429,
+        emissive: 0x270c0f,
+        roughness: 0.34,
+        metalness: 0.28,
+        transparent: true,
+        opacity: 0.84
+      });
+      const keepBarMat = new THREE.MeshStandardMaterial({
+        color: 0x86f5d5,
+        emissive: 0x1d755c,
+        emissiveIntensity: 0.65,
+        roughness: 0.24,
+        metalness: 0.35
+      });
+      const cutBarMat = new THREE.MeshStandardMaterial({
+        color: 0xf05a3b,
+        emissive: 0x7a1e10,
+        emissiveIntensity: 0.55,
+        roughness: 0.4
+      });
+
+      const clipSpecs = [
+        { baseX: -2.42, w: 1.44, keep: true,  bars: [0.36, 0.78, 0.96, 0.62, 0.88, 0.52, 0.92, 0.64] },
+        { baseX: -1.10, w: 0.94, keep: false, bars: [0.12, 0.16, 0.11, 0.15, 0.12] },
+        { baseX:  0.34, w: 1.68, keep: true,  bars: [0.56, 0.92, 1.08, 0.66, 0.96, 0.82, 1.04, 0.62, 0.86, 0.54] },
+        { baseX:  1.78, w: 0.94, keep: false, bars: [0.14, 0.11, 0.16, 0.12, 0.11] },
+        { baseX:  2.78, w: 0.86, keep: true,  bars: [0.62, 0.88, 0.72, 0.96, 0.52] }
+      ];
+
+      const clipNodes = clipSpecs.map((spec) => {
+        const grp = new THREE.Group();
+        grp.position.set(spec.baseX, 0.2, 0);
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(spec.w, 0.48, 1.42), spec.keep ? keepMat : cutMat);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        grp.add(body);
+
+        const trim = new THREE.Mesh(
+          new THREE.BoxGeometry(spec.w - 0.04, 0.025, 1.38),
+          new THREE.MeshStandardMaterial({
+            color: spec.keep ? 0x74c7f7 : 0xf05a3b,
+            emissive: spec.keep ? 0x1a4866 : 0x6b1d10,
+            roughness: 0.2,
+            metalness: 0.6
+          })
+        );
+        trim.position.y = 0.25;
+        grp.add(trim);
+
+        const bars = [];
+        const step = (spec.w - 0.24) / Math.max(1, spec.bars.length - 1);
+        spec.bars.forEach((bh, idx) => {
+          const h = bh * 0.62;
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.064, h, 0.24), spec.keep ? keepBarMat : cutBarMat);
+          bar.position.set(-(spec.w - 0.24) / 2 + idx * step, 0.26 + h / 2, 0);
+          bar.castShadow = true;
+          grp.add(bar);
+          bars.push({ mesh: bar, baseH: h, phase: idx * 0.7 + spec.baseX });
+        });
+
+        rig.add(grp);
+        return { grp, spec, bars };
+      });
+
+      // Translucent Signal Vermilion Razor Splice Plane
+      const razorPlane = new THREE.Mesh(
+        new THREE.BoxGeometry(0.026, 1.45, 2.24),
+        new THREE.MeshStandardMaterial({
+          color: 0xff7052,
+          emissive: 0xf05a3b,
+          emissiveIntensity: 1.9,
+          transparent: true,
+          opacity: 0.62,
+          roughness: 0.1
+        })
+      );
+      razorPlane.position.set(-1.62, 0.46, 0);
+      rig.add(razorPlane);
+
+      // Rotary Jog Dial
+      const dial = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.36, 0.2, 32),
+        new THREE.MeshStandardMaterial({ color: 0x1f2d50, roughness: 0.3, metalness: 0.85 })
+      );
+      dial.position.set(-2.9, -0.02, 1.65);
+      dial.castShadow = true;
+      rig.add(dial);
+
+      const dialTick = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.03, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0x74c7f7, emissive: 0x3b8ec4, emissiveIntensity: 0.9 })
+      );
+      dialTick.position.set(0, 0.11, -0.09);
+      dial.add(dialTick);
+
+      // Responsive Resize
+      function resizeCanvas() {
+        const w = viewport.clientWidth || 640;
+        const h = viewport.clientHeight || 356;
+        camera.aspect = w / h;
+        const isNarrow = w < 460;
+        camera.position.set(0.1, isNarrow ? 5.3 : 5.1, isNarrow ? 13.4 : 9.4);
+        camera.lookAt(0, isNarrow ? 0.42 : 0.05, 0);
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      new ResizeObserver(resizeCanvas).observe(viewport);
+      resizeCanvas();
+
+      // Smooth Damped Cursor Orbit (Emil-style spring inertia)
+      let targetRotY = -0.34;
+      let targetRotX = 0.22;
+      viewport.addEventListener("pointermove", (e) => {
+        if (userPaused) return;
+        const r = viewport.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        targetRotY = -0.34 + nx * 0.24;
+        targetRotX = 0.22 + ny * 0.12;
+      });
+      viewport.addEventListener("pointerleave", () => {
+        targetRotY = -0.34;
+        targetRotX = 0.22;
+      });
+
+      // Pause automatically off-screen or when tab hidden
+      const io = new IntersectionObserver((entries) => {
+        inView = entries[0].isIntersecting;
+      }, { threshold: 0.05 });
+      io.observe(viewport);
+
+      document.addEventListener("visibilitychange", () => {
+        tabVisible = !document.hidden;
+      });
+
+      let t = 0;
+      let lastTs = performance.now();
+      let settleKick = 0;
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          settleKick = 1.0;
+        });
+      });
+
+      function applyState(dt, instant = false) {
+        const k = instant ? 1 : Math.min(1, dt * 6.8);
+        settleKick = instant ? 0 : Math.max(0, settleKick - dt * 2.8);
+
+        rig.rotation.y += (targetRotY - rig.rotation.y) * k;
+        rig.rotation.x += (targetRotX - rig.rotation.x) * k;
+
+        const targetRazorX = currentMode === "cut" ? -1.62 : (currentMode === "fast4x" ? 1.24 : -2.95);
+        razorPlane.position.x += (targetRazorX - razorPlane.position.x) * k;
+        razorPoint.position.x = razorPlane.position.x;
+
+        if (!userPaused) {
+          dial.rotation.y = Math.sin(t * 0.9) * 0.45 + settleKick * 0.55;
+        }
+
+        clipNodes.forEach(({ grp, spec, bars }, idx) => {
+          let goalY = 0.2;
+          let goalZRot = 0;
+          let goalXRot = 0;
+          let goalScaleX = 1;
+          let goalX = spec.baseX;
+
+          if (currentMode === "cut") {
+            if (!spec.keep) {
+              goalY = 0.92 + (userPaused ? 0 : Math.sin(t * 1.8 + idx) * 0.05);
+              goalZRot = idx === 1 ? 0.12 : -0.1;
+              goalXRot = -0.12;
+            }
+          } else if (currentMode === "fast4x") {
+            if (!spec.keep) {
+              goalY = 0.26;
+              goalScaleX = 0.34;
+            } else if (idx === 2) {
+              goalX = spec.baseX - 0.32;
+            } else if (idx === 4) {
+              goalX = spec.baseX - 0.68;
+            }
+          }
+
+          grp.position.x += (goalX - grp.position.x) * k;
+          grp.position.y += (goalY - grp.position.y) * k;
+          // Arc trajectory (#12 Arcs) as lifted silence wedges travel up/down
+          const liftRatio = Math.max(0, Math.min(1, (grp.position.y - 0.2) / 0.72));
+          grp.position.z = !spec.keep ? Math.sin(liftRatio * Math.PI) * -0.32 : 0;
+          grp.rotation.z += (goalZRot - grp.rotation.z) * k;
+          grp.rotation.x += (goalXRot - grp.rotation.x) * k;
+          grp.scale.x += (goalScaleX - grp.scale.x) * k;
+
+          if (!userPaused && spec.keep) {
+            // Follow-through waveform settle (#11 Follow-through)
+            const follow = 1 + settleKick * 0.22;
+            bars.forEach((b) => {
+              const pulse = (1 + Math.sin(t * 3.1 + b.phase) * 0.14) * follow;
+              b.mesh.scale.y = pulse;
+            });
+          } else if (userPaused) {
+            bars.forEach((b) => { b.mesh.scale.y = 1; });
+          }
+        });
+      }
+
+      // Render crisp first frame immediately
+      applyState(0.016, true);
+      renderer.render(scene, camera);
+      canvas.classList.add("is-ready");
+      if (fallback) fallback.style.display = "none";
+
+      pauseBtn.addEventListener("click", () => {
+        userPaused = !userPaused;
+        syncPauseUI();
+        if (userPaused) {
+          applyState(0.016, true);
+          renderer.render(scene, camera);
+        }
+      });
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (userPaused) {
+            applyState(0.016, true);
+            renderer.render(scene, camera);
+          }
+        });
+      });
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        if (inView && tabVisible && !userPaused) {
+          t += dt;
+          applyState(dt, false);
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(() => initThreeDeck(), { timeout: 600 });
+    } else {
+      requestAnimationFrame(() => initThreeDeck());
+    }
   </script>
 </body>
 </html>

@@ -515,7 +515,12 @@ html[data-theme="dark"] .theme-toggle-btn .icon-sun { display: inline-block; }
 }
 
 @media (hover: hover) {
-  .toon-btn:hover:not(:disabled) {
+  .toon-btn::before,
+.toon-btn::after {
+  display: none !important;
+}
+
+.toon-btn:hover:not(:disabled) {
     background: var(--btn-bg-hover);
     transform: translate(-2px, -2px);
     box-shadow:
@@ -2689,10 +2694,507 @@ kbd {
 
 @media (max-width: 768px) {
   :root {
-    --shadow-sm: 2px 2px 0 var(--ink);
-    --shadow-md: 3px 3px 0 var(--ink);
-    --shadow-lg: 4px 4px 0 var(--ink);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.14);
+    --shadow-md: 0 6px 18px -6px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 14px 32px -12px rgba(0, 0, 0, 0.35);
   }
+}
+
+/* ============================================================================
+   Pro Broadcast NLE Workstation Refinement Layer
+   Preserves all offline theme tokens (#DFD8C8, #ECE6D8, #161920, #212631)
+   while replacing chunky 3px cartoon outlines with 1px precision studio craft.
+   ============================================================================ */
+:root {
+  --border-w: 1px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 4px;
+  --rule-hair: #BEB5A2;
+  --rule-strong: #948B78;
+  --shadow-sm: 0 1px 2px rgba(23, 22, 20, 0.08);
+  --shadow-md: 0 6px 18px -8px rgba(23, 22, 20, 0.16);
+  --shadow-lg: 0 16px 34px -16px rgba(23, 22, 20, 0.22);
+  --spring-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --spring-pop: cubic-bezier(0.23, 1, 0.32, 1);
+  --snap-down: cubic-bezier(0.23, 1, 0.32, 1);
+  --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --yellow: #C9921D;
+  --yellow-hover: #B58114;
+  --mint: #1F7A5F;
+  --mint-hover: #196850;
+  --coral: #C43D22;
+  --coral-hover: #A8321A;
+  --sky: #1E5C8A;
+  --sky-hover: #174B73;
+  --on-accent: #FFFFFF;
+}
+
+html[data-theme="dark"] {
+  --paper: #161920;
+  --surface: #212631;
+  --surface-warm: #1A1F29;
+  --surface-hover: #293040;
+  --ink: #2E3648;
+  --rule-hair: #2B3345;
+  --rule-strong: #465370;
+  --text: #EEF3FB;
+  --ink-muted: #93A4BE;
+  --divider: #2E3648;
+  --playhead-ink: #EEF3FB;
+  --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 1px 2px rgba(4, 6, 12, 0.45);
+  --shadow-md: 0 10px 26px -12px rgba(4, 6, 12, 0.65);
+  --shadow-lg: 0 22px 44px -20px rgba(4, 6, 12, 0.78);
+  --yellow: #E5B342;
+  --yellow-hover: #F0C25B;
+  --mint: #3CB896;
+  --mint-hover: #4CCAA7;
+  --coral: #E85A3C;
+  --coral-hover: #F26E52;
+  --sky: #64B5F6;
+  --sky-hover: #81C4F8;
+  --on-accent: #0A101C;
+}
+
+html,
+body {
+  background-image: none;
+}
+
+.app-shell {
+  max-width: 1280px;
+  padding: 12px 16px 40px;
+}
+
+@media (min-width: 960px) {
+  .app-shell {
+    padding: 16px 24px 56px;
+  }
+}
+
+/* Unified Sticky Pro NLE Header (sticky on desktop, static on mobile for max viewport) */
+.top-bar.pro-header {
+  position: static;
+  z-index: 40;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-rim), var(--shadow-md);
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .top-bar.pro-header {
+    position: sticky;
+    top: 10px;
+  }
+}
+
+.brand-badge {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-warm);
+  color: var(--coral);
+  box-shadow: none;
+}
+
+.brand-group:hover .brand-badge {
+  transform: none;
+  border-color: var(--sky);
+}
+
+.brand-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.brand-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-ver {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.brand-sub {
+  font-size: 0.78rem;
+  font-weight: 500;
+  margin-top: 1px;
+}
+
+.header-right-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.utility-dock {
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--radius-md);
+  background: var(--surface-warm);
+  box-shadow: none;
+}
+
+.utility-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--rule-hair);
+  opacity: 1;
+}
+
+.status-pip {
+  width: 6px;
+  height: 6px;
+  border: 0;
+}
+
+.tag-pill {
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.tag-pill.mint { background: var(--mint); border-color: transparent; color: var(--on-accent); }
+.tag-pill.sky { background: var(--surface-warm); border-color: var(--rule-strong); color: var(--text); }
+.tag-pill.coral { background: var(--coral); border-color: transparent; color: var(--on-accent); }
+
+/* Precision Surfaces & Panels */
+.panel-card,
+.drop-zone {
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-rim), var(--shadow-md);
+  contain: layout style;
+}
+
+.panel-card {
+  padding: 18px 20px;
+}
+
+.drop-zone {
+  padding: 36px 24px;
+  border-style: dashed;
+  border-color: var(--rule-strong);
+}
+
+.drop-zone.drag-over {
+  border-color: var(--sky);
+  background: var(--surface-hover);
+  transform: none;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.section-head {
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.pillar-card,
+.stat-card,
+.sliders-box,
+.subtitle-box,
+.file-meta-bar,
+.render-box,
+.toggle-row,
+.timecode-readout,
+.nle-timeline-frame,
+.seg-chip,
+.sub-cue-row,
+.preset-btn {
+  border-width: 1px !important;
+  border-color: var(--rule-hair);
+  border-radius: var(--radius-md);
+  box-shadow: none !important;
+}
+
+.stat-card.highlight {
+  border-color: var(--sky);
+  background: var(--surface-warm);
+}
+
+.stat-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Pro Buttons (No Comic Offset Jump) */
+.toon-btn,
+.preset-btn,
+.style-pill,
+.inspector-tab,
+.seg-option,
+.queue-chip {
+  border-width: 1px !important;
+  border-color: var(--rule-strong);
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-sm) !important;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: background-color 140ms var(--spring-out),
+              border-color 140ms var(--spring-out),
+              color 140ms var(--spring-out),
+              transform 120ms var(--spring-out) !important;
+}
+
+.toon-btn::before,
+.toon-btn::after {
+  display: none !important;
+}
+
+.toon-btn:hover:not(:disabled) {
+  transform: none !important;
+  border-color: var(--sky);
+  background: var(--surface-hover);
+}
+
+.toon-btn.is-pressed,
+.toon-btn:active:not(:disabled),
+.preset-btn:active:not(:disabled),
+.style-pill:active:not(:disabled) {
+  transform: scale(0.97) !important;
+  animation: none !important;
+}
+
+.toon-btn.is-rebounding {
+  animation: none !important;
+}
+
+.toon-btn--yellow {
+  background: var(--yellow);
+  border-color: transparent !important;
+  color: var(--on-accent);
+}
+.toon-btn--yellow:hover:not(:disabled) {
+  background: var(--yellow-hover);
+}
+
+.toon-btn--sky {
+  background: var(--sky);
+  border-color: transparent !important;
+  color: var(--on-accent);
+}
+.toon-btn--sky:hover:not(:disabled) {
+  background: var(--sky-hover);
+}
+
+.toon-btn--mint {
+  background: var(--mint);
+  border-color: transparent !important;
+  color: var(--on-accent);
+}
+.toon-btn--mint:hover:not(:disabled) {
+  background: var(--mint-hover);
+}
+
+.toon-btn--coral {
+  background: var(--coral);
+  border-color: transparent !important;
+  color: var(--on-accent);
+}
+.toon-btn--coral:hover:not(:disabled) {
+  background: var(--coral-hover);
+}
+
+.toon-btn.is-ready-pulse {
+  animation: pro-ready-pulse 420ms var(--spring-out);
+}
+
+@keyframes pro-ready-pulse {
+  0% { transform: scale(0.97); }
+  50% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+.shortcuts-trigger-btn {
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.shortcuts-trigger-btn kbd,
+.shortcut-hint kbd,
+.sc-row kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  color: var(--text);
+  box-shadow: none;
+}
+
+/* Pro Selects, Switches, Segmented Controls */
+.toon-select-trigger,
+.toon-select-menu,
+.segmented-switch,
+.toon-switch,
+.progress-track,
+.player-frame,
+.vu-meter-row {
+  border-width: 1px !important;
+  border-color: var(--rule-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: none !important;
+}
+
+.toon-select-menu {
+  box-shadow: var(--shadow-lg) !important;
+  transform-origin: top center;
+}
+
+.segmented-thumb {
+  border: 1px solid transparent;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.toon-switch {
+  border-radius: 999px;
+}
+
+.toon-switch-thumb {
+  border-width: 1px;
+  box-shadow: none;
+}
+
+.tip-badge {
+  border-width: 1px;
+  border-color: var(--rule-strong);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.toon-tooltip {
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  font-weight: 500;
+}
+
+/* GPU-Composited Playhead & Pro Timeline Track */
+.playhead,
+.snap-guide {
+  will-change: transform;
+}
+
+.wave-seg {
+  border-width: 1px !important;
+  border-radius: 4px;
+  box-shadow: none !important;
+}
+
+.wave-seg:hover {
+  transform: translateY(-1px);
+}
+
+.preset-btn.is-active {
+  border-color: var(--sky) !important;
+  background: var(--surface-hover);
+}
+
+.style-pill.is-active {
+  background: var(--sky);
+  border-color: var(--sky) !important;
+  color: var(--on-accent);
+}
+
+.inspector-tab.is-active {
+  background: var(--surface-hover);
+  border-color: var(--sky) !important;
+  color: var(--text);
+}
+
+/* Keyboard Shortcuts Native Dialog */
+.shortcuts-dialog {
+  padding: 20px 22px;
+  width: min(520px, calc(100vw - 32px));
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.shortcuts-dialog::backdrop {
+  background: rgba(8, 12, 22, 0.72);
+}
+
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--rule-hair);
+}
+
+.shortcuts-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 520px) {
+  .shortcuts-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+  }
+}
+
+.sc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--surface-warm);
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+
+.sc-row span {
+  color: var(--ink-muted);
+  margin-left: auto;
+  text-align: right;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sky) !important;
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

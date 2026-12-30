@@ -4,60 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>snipcut v0.5 - Local-First Creator NLE &amp; Caption Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23161920'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%2364B5F6' stroke-width='2'/%3E%3Cpath d='M10 10l12 12M22 10L10 22' stroke='%23E85A3C' stroke-width='2.6' stroke-linecap='square'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <canvas id="pixel-bg-canvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
-    <!-- Top-Right Quick Controls Dock (SFX + Dark Mode - Static at Top) -->
-    <nav class="utility-bar" aria-label="Quick Studio Controls">
-      <div class="utility-dock">
-        <button type="button" class="toon-btn sfx-toggle-btn" id="btn-sfx-toggle" aria-pressed="true" aria-label="Toggle Sound Effects" title="Toggle Sound Effects">
-          <svg class="btn-icon icon-sfx-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-          <svg class="btn-icon icon-sfx-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
-          </svg>
-          <span id="sfx-toggle-label">SFX: On</span>
-          <span class="status-pip" aria-hidden="true"></span>
-        </button>
-        <span class="utility-divider" aria-hidden="true"></span>
-        <button type="button" class="toon-btn lang-toggle-btn" id="btn-lang-toggle" aria-pressed="false" aria-label="Switch Language (English / Thai)" title="Switch Language (EN / TH)">
-          <span id="lang-toggle-label">EN / TH</span>
-        </button>
-        <span class="utility-divider" aria-hidden="true"></span>
-        <button type="button" class="toon-btn theme-toggle-btn" id="btn-theme-toggle" aria-pressed="false" aria-label="Toggle Dark / Light Mode" title="Toggle Dark / Light Mode">
-          <svg class="btn-icon icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-          <svg class="btn-icon icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle>
-            <line x1="12" y1="2" x2="12" y2="4"></line>
-            <line x1="12" y1="20" x2="12" y2="22"></line>
-            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
-            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
-            <line x1="2" y1="12" x2="4" y2="12"></line>
-            <line x1="20" y1="12" x2="22" y2="12"></line>
-            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
-            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
-          </svg>
-          <span id="theme-toggle-label">Dark Mode</span>
-          <span class="status-pip" aria-hidden="true"></span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- Studio Header -->
-    <header class="top-bar">
+    <!-- Compact Unified Pro NLE Header & Studio Controls -->
+    <header class="top-bar pro-header">
       <div class="brand-group">
         <div class="brand-badge" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
             <circle cx="6" cy="6" r="3"></circle>
             <circle cx="6" cy="18" r="3"></circle>
             <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
@@ -66,14 +24,64 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">snipcut v0.5</h1>
+          <div class="brand-row">
+            <h1 class="brand-title">snipcut</h1>
+            <span class="brand-ver mono">v0.5</span>
+          </div>
           <p class="brand-sub" data-i18n="brand_sub">100% Local-First NLE, Smart Cutter &amp; Caption Studio</p>
         </div>
       </div>
-      <div class="header-badges">
-        <span id="ffmpegBadge" class="tag-pill">Checking FFmpeg...</span>
-        <span id="whisperBadge" class="tag-pill hidden">Whisper Ready</span>
-        <span class="tag-pill sky" title="Bound strictly to loopback (127.0.0.1 / ::1). Zero cloud uploads.">127.0.0.1 Offline</span>
+
+      <div class="header-right-cluster">
+        <div class="header-badges">
+          <span id="ffmpegBadge" class="tag-pill">Checking FFmpeg...</span>
+          <span id="whisperBadge" class="tag-pill hidden">Whisper Ready</span>
+          <span class="tag-pill sky" title="Bound strictly to loopback (127.0.0.1 / ::1). Zero cloud uploads.">127.0.0.1 Local</span>
+        </div>
+
+        <nav class="utility-dock" aria-label="Quick Studio Controls">
+          <button type="button" class="toon-btn toon-btn--sm shortcuts-trigger-btn" id="btn-shortcuts" aria-label="Keyboard Shortcuts (?)" title="Keyboard Shortcuts (?)">
+            <kbd>?</kbd>
+            <span class="hide-xs">Shortcuts</span>
+          </button>
+          <span class="utility-divider" aria-hidden="true"></span>
+          <button type="button" class="toon-btn sfx-toggle-btn" id="btn-sfx-toggle" aria-pressed="true" aria-label="Toggle Sound Effects" title="Toggle Sound Effects">
+            <svg class="btn-icon icon-sfx-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <svg class="btn-icon icon-sfx-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+            <span id="sfx-toggle-label">SFX: On</span>
+            <span class="status-pip" aria-hidden="true"></span>
+          </button>
+          <span class="utility-divider" aria-hidden="true"></span>
+          <button type="button" class="toon-btn lang-toggle-btn" id="btn-lang-toggle" aria-pressed="false" aria-label="Switch Language (English / Thai)" title="Switch Language (EN / TH)">
+            <span id="lang-toggle-label">EN / TH</span>
+          </button>
+          <span class="utility-divider" aria-hidden="true"></span>
+          <button type="button" class="toon-btn theme-toggle-btn" id="btn-theme-toggle" aria-pressed="true" aria-label="Toggle Dark / Light Mode" title="Toggle Dark / Light Mode">
+            <svg class="btn-icon icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="btn-icon icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="4"></line>
+              <line x1="12" y1="20" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+              <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="4" y2="12"></line>
+              <line x1="20" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+              <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+            </svg>
+            <span id="theme-toggle-label">Light Mode</span>
+            <span class="status-pip" aria-hidden="true"></span>
+          </button>
+        </nav>
       </div>
     </header>
 
@@ -580,6 +588,25 @@
       </section>
     </main>
   </div>
+
+  <dialog id="shortcutsDialog" class="shortcuts-dialog" aria-labelledby="shortcutsHeading">
+    <div class="shortcuts-head">
+      <h2 id="shortcutsHeading">Studio Keyboard Shortcuts</h2>
+      <button type="button" class="toon-btn toon-btn--sm" id="btn-close-shortcuts" aria-label="Close shortcuts">Esc</button>
+    </div>
+    <div class="shortcuts-grid">
+      <div class="sc-row"><kbd>Space</kbd> / <kbd>K</kbd><span>Play or Pause preview</span></div>
+      <div class="sc-row"><kbd>J</kbd> / <kbd>L</kbd><span>Rewind 2s / Play forward</span></div>
+      <div class="sc-row"><kbd>Left</kbd> / <kbd>Right</kbd><span>Step backward or forward 2s</span></div>
+      <div class="sc-row"><kbd>C</kbd><span>Razor Split clip at playhead</span></div>
+      <div class="sc-row"><kbd>M</kbd><span>Toggle Magnetic Snap</span></div>
+      <div class="sc-row"><kbd>S</kbd><span>Toggle Live Silence Skip</span></div>
+      <div class="sc-row"><kbd>+</kbd> / <kbd>-</kbd><span>Zoom timeline in / out</span></div>
+      <div class="sc-row"><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd><span>Undo / Redo cut edits</span></div>
+      <div class="sc-row"><kbd>E</kbd><span>Start Export Cut</span></div>
+      <div class="sc-row"><kbd>?</kbd><span>Open or close this cheatsheet</span></div>
+    </div>
+  </dialog>
 
   <div id="toon-tooltip" class="toon-tooltip" role="tooltip" aria-hidden="true"></div>
   <script src="/static/app.js"></script>
